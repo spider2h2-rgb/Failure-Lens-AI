@@ -1,4 +1,5 @@
 from datetime import timedelta
+from unittest import skipUnless
 from unittest.mock import patch
 from uuid import uuid4
 
@@ -9,6 +10,7 @@ from accounts.models import User
 from ai_agent.models import Investigation
 from devices.models import DeviceRegistration
 from devices.credentials import issue
+from ml_engine.training import dependencies_ready
 from monitoring.models import TelemetryReading
 from notifications.models import Notification
 
@@ -59,6 +61,7 @@ class AdaptiveTests(TestCase):
         evaluate_one()
         self.assertEqual(Prediction.objects.filter(device=device).first().state, "Insufficient Data")
 
+    @skipUnless(dependencies_ready("random_forest") and dependencies_ready("lstm"), "Optional Phase 3 packages are not installed")
     def test_dl_skipped_event_when_healthy_ml_and_not_due(self):
         from datasets.models import Dataset
         from datasets.services import store_version
