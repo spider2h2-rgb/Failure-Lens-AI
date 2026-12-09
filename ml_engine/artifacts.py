@@ -48,7 +48,9 @@ def _load(identifier, signature, checksum):
         from dl_engine.autoencoder import load_weights
 
         return load_weights(payload, version.fit)
-    if version.artifact_format == "joblib" and version.job.algorithm in {"xgboost", "random_forest", "threshold"}:
+    if version.artifact_format == "joblib" and version.job.algorithm in {
+        "xgboost", "random_forest", "logistic_regression", "threshold",
+    }:
         import joblib
 
         return joblib.load(BytesIO(payload))

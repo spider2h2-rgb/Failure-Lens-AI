@@ -32,6 +32,9 @@ FailureLens AI enforces a two-tier CI/CD gate (`.github/workflows/ci.yml` and `.
 
 - **Telemetry data contract**: [docs/TELEMETRY_CONTRACT.md](docs/TELEMETRY_CONTRACT.md) — canonical field names, units, and strict no-zero-coercion rule for missing temperature/hardware sensors.
 - **Maintenance & rollback runbook**: [docs/MAINTENANCE_AND_CICD.md](docs/MAINTENANCE_AND_CICD.md) — small-PR rules, locked dependencies (`requirements-lock.txt`), versioned bundle rollback, and DB migration backup/rollback steps.
+- **Governance & status**: [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md), [CHANGELOG.md](CHANGELOG.md), [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md)
+- **Collector installers**: [Windows installer](collector/installers/install_windows.ps1), [Windows uninstaller](collector/installers/uninstall_windows.ps1), [Linux installer](collector/installers/install_linux.sh)
+- **GitHub Actions workflows**: [ci.yml](.github/workflows/ci.yml) (Linux + Windows collector), [model-release.yml](.github/workflows/model-release.yml), [security.yml](.github/workflows/security.yml), [release.yml](.github/workflows/release.yml), [deploy.yml](.github/workflows/deploy.yml)
 - **Tier 1 PR test (fixed readings → validation → prediction → dashboard)**: `.\.venv\Scripts\python.exe manage.py test tests.test_golden_pipeline --verbosity=2`
 - **Tier 2 model release test (real trained bundles + SHA-256/signature + rollback)**: `.\.venv\Scripts\python.exe manage.py test tests.test_model_bundle_release --verbosity=2`
 - **Staging smoke check**: `.\.venv\Scripts\python.exe -m scripts.staging_smoke_check --local`

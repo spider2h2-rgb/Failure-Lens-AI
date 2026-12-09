@@ -1,0 +1,67 @@
+name: Security & Static Checks
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  schedule:
+    - cron: "0 3 * * 1"
+
+concurrency:
+  group: security-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint-and-dependency-audit:
+    name: Ruff, Secret Guard & Dependency Audit
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Verify no .env or SQLite DB files are tracked
+        run: |
+          if git ls-files | grep -E '(^|/)\.env$|db\.sqlite3'; then
+            echo "ERROR: Sensitive local file is tracked in git."
+            exit 1
+          fi
+
+      - name: Run Ruff critical static checks
+        run: |
+          pip install ruff
+          ruff check .
+
+      - name: Run pip-audit on core requirements
+        run: |
+          pip install pip-audit
+          pip-audit -r requirements.txt
+
+  permission-regression-tests:
+    name: Role, Ownership & Action Permission Tests
+    runs-on: ubuntu-latest
+    env:
+      APP_ENV: local
+      DJANGO_DEBUG: "true"
+      DJANGO_ALLOWED_HOSTS: "localhost,127.0.0.1,testserver"
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Install core dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run authorization & isolation test suites
+        run: python manage.py test accounts.tests dashboard.tests actions.tests visualization.tests --verbosity=2

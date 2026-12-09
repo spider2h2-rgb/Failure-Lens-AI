@@ -1,0 +1,53 @@
+name: Deploy — Guarded Environment Rollout
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: "Target deployment environment"
+        required: true
+        default: "staging"
+        type: choice
+        options:
+          - staging
+          - production
+
+jobs:
+  predeploy-smoke:
+    name: Pre-Deployment Verification
+    runs-on: ubuntu-latest
+    env:
+      APP_ENV: local
+      DJANGO_DEBUG: "true"
+      DJANGO_ALLOWED_HOSTS: "localhost,127.0.0.1,testserver"
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Install core dependencies and run staging smoke check
+        run: |
+          pip install -r requirements.txt
+          python manage.py check
+          python manage.py test tests.test_golden_pipeline --verbosity=2
+          python -m scripts.staging_smoke_check --local
+
+  deploy-environment:
+    name: Deploy to Target Environment
+    needs: predeploy-smoke
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.target }}
+    steps:
+      - name: Check deployment opt-in configuration
+        run: |
+          if [ "${{ vars.DEPLOY_ENABLED }}" != "true" ]; then
+            echo "Deployment is disabled by default (set repository variable DEPLOY_ENABLED=true and configure environment secrets/host to enable)."
+            exit 0
+          fi
+          echo "Target environment ${{ inputs.target }} is approved and ready for deployment via deployment/docker-compose.yml."

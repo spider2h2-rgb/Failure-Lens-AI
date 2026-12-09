@@ -111,3 +111,29 @@ class TrainingContractTests(TestCase):
         deploy(self.owner, self.device, "ml", rollback=True)
         self.device.refresh_from_db()
         self.assertEqual(self.device.intelligence.ml_model_id, model.pk)
+
+    @skipUnless(dependencies_ready("logistic_regression"), "Optional Phase 3 packages are not installed")
+    def test_logistic_regression_baseline_trains_loads_and_explains(self):
+        from .classifiers import contribution, scores
+        from .data import latest_window
+        from monitoring.models import TelemetryReading
+
+        source = store_version(None, self.dataset, fixture_data(), label="normal_workload")
+        job = enqueue(self.owner, source, algorithm="logistic_regression", task="normal_workload", config=self.config)
+        self.assertTrue(train_one(resource_check=False))
+        job.refresh_from_db()
+        self.assertEqual(job.state, "completed", job.error)
+        bundle = load_model(job.model_version)
+        self.assertEqual(bundle["algorithm"], "logistic_regression")
+        now = datetime(2025, 1, 2, tzinfo=timezone.utc)
+        rows = [
+            TelemetryReading(
+                device=self.device, stream_id=job.pk, sequence=i + 1,
+                observed_at=now + timedelta(seconds=i), schema_version=1,
+                metrics={"cpu_pct": 15.0 + i * 2, "ram_pct": 22.0}, units={}, available=[],
+            )
+            for i in range(4)
+        ]
+        window, _ = latest_window(rows, job.model_version.feature_schema)
+        self.assertEqual(len(scores(bundle, window)), 1)
+        self.assertTrue(contribution(bundle, job.model_version.feature_schema, window))

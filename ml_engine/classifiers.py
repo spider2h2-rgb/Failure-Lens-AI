@@ -70,6 +70,8 @@ def make_classifier(algorithm, config):
             n_estimators=config["trees"], max_depth=config["depth"], min_samples_leaf=2,
             class_weight="balanced_subsample", n_jobs=1, random_state=81,
         )
+    if algorithm == "logistic_regression":
+        return LogisticRegression(max_iter=500, class_weight="balanced", random_state=81)
     return DecisionTreeClassifier(max_depth=1, min_samples_leaf=2, class_weight="balanced", random_state=81)
 
 

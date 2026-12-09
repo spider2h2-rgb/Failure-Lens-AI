@@ -8,6 +8,7 @@ class TrainingJob(models.Model):
     class Algorithm(models.TextChoices):
         XGBOOST = "xgboost", "XGBoost"
         RANDOM_FOREST = "random_forest", "Random Forest"
+        LOGISTIC_REGRESSION = "logistic_regression", "Logistic Regression"
         THRESHOLD = "threshold", "Threshold baseline"
         LSTM = "lstm", "LSTM autoencoder"
 

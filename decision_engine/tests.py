@@ -94,11 +94,13 @@ class AdaptiveTests(TestCase):
         dl_job.model_version.refresh_from_db()
         deploy(user, device, "ml", ml_job.model_version)
         deploy(user, device, "dl", dl_job.model_version)
-        DeviceIntelligence.objects.filter(device=device).update(last_dl_at=now, dl_check_seconds=3600)
+        fresh = timezone.now()
+        DeviceRegistration.objects.filter(pk=device.pk).update(last_seen_at=fresh, reported_online=True)
+        DeviceIntelligence.objects.filter(device=device).update(last_dl_at=fresh, dl_check_seconds=3600)
         stream = uuid4()
         for seq in range(1, 5):
             TelemetryReading.objects.create(
-                device=device, stream_id=stream, sequence=seq, observed_at=now - timedelta(seconds=5 - seq),
+                device=device, stream_id=stream, sequence=seq, observed_at=fresh - timedelta(seconds=5 - seq),
                 schema_version=1, metrics={"cpu_pct": 11.0, "ram_pct": 21.0}, units={}, available=[],
             )
         self.assertTrue(evaluate_one())
