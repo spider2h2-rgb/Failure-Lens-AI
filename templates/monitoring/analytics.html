@@ -1,0 +1,13 @@
+{% extends 'base_user.html' %}
+{% block content %}
+  {% include 'partials/workspace_heading.html' with detail="Inspect measurements from your enrolled devices." %}
+  {% include 'monitoring/filters.html' with with_history=True %}
+  {% include 'monitoring/live.html' %}
+  {% if chart %}
+  <section class="panel">
+    <div class="panel-heading"><h2>Metric history</h2><a class="button secondary small" href="{% url 'dashboard:telemetry_export' selected_device.pk %}?range={{ selected_range }}">Export CSV</a></div>
+    <p class="muted">Points average measurements in each time bucket. Gaps indicate no observed value. CSV exports up to 50,000 raw samples.</p>
+    {{ chart|json_script:"history-chart" }}<div class="data-chart" data-data-chart="history-chart"></div>
+  </section>
+  {% endif %}
+{% endblock %}

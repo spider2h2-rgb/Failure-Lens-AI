@@ -1,0 +1,8 @@
+<div class="feature-grid">
+  {% for icon, title, description, status in features %}
+    <article class="feature-card">
+      <div class="feature-top"><span class="tile-icon" data-icon="{{ icon }}" aria-hidden="true"></span><span class="pill {% if status == 'Available' %}available{% endif %}">{{ status }}</span></div>
+      <h3>{{ title }}</h3><p>{{ description }}</p>
+    </article>
+  {% endfor %}
+</div>

@@ -1,0 +1,2 @@
+"""FailureLens ai agent application."""
+

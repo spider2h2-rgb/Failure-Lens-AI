@@ -1,0 +1,10 @@
+{% extends 'base_public.html' %}
+{% block title %}{{ page.title }} | FailureLens AI{% endblock %}
+{% block content %}
+<section class="public-page container">
+  <header class="section-heading"><h1>{{ page.title }}</h1><p>{{ page.intro }}</p></header>
+  {% if page_key == 'features' %}{% include 'partials/features.html' %}{% endif %}
+  {% if page_key == 'architecture' %}{% include 'partials/explorer.html' %}{% endif %}
+  {% if page.sections %}<div class="article-body">{% for heading, text in page.sections %}<section><h2>{{ heading }}</h2><p>{{ text }}</p></section>{% endfor %}</div>{% endif %}
+</section>
+{% endblock %}

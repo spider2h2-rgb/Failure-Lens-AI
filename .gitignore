@@ -1,0 +1,13 @@
+.venv/
+.env
+__pycache__/
+*.py[cod]
+db.sqlite3*
+private_uploads/
+staticfiles/
+node_modules/
+.frontend-cache/
+.local-qa/
+.collector-venv/
+.failurelens/
+

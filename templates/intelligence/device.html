@@ -1,0 +1,24 @@
+{% extends 'base_user.html' %}
+{% block content %}
+  {% include 'partials/workspace_heading.html' with detail="Configure owner-approved models and workload baselines." %}
+  <div class="dashboard-grid">
+    <section class="panel"><h2>Inference settings</h2><form class="form-stack" method="post" action="{% url 'dashboard:intelligence_configure' device.pk %}">{% csrf_token %}{% include 'partials/form.html' %}<button class="button primary">Save settings</button></form></section>
+    <section class="panel"><h2>Deployment slots</h2>
+      <p>ML · {{ profile.ml_model.display_name|default:"Unavailable" }}</p><p>LSTM · {{ profile.dl_model.display_name|default:"Unavailable" }}</p>
+      <div class="link-stack"><a href="{% url 'dashboard:personal_models' %}">Review compatible model versions</a></div>
+      {% if profile.previous_ml %}<form class="mt-3" method="post" action="{% url 'dashboard:model_deploy' device.pk 'ml' %}">{% csrf_token %}<input type="hidden" name="operation" value="rollback"><button class="button secondary">Roll back ML</button></form>{% endif %}
+      {% if profile.previous_dl %}<form class="mt-3" method="post" action="{% url 'dashboard:model_deploy' device.pk 'dl' %}">{% csrf_token %}<input type="hidden" name="operation" value="rollback"><button class="button secondary">Roll back LSTM</button></form>{% endif %}
+      {% if profile.ml_model %}<form class="mt-3" method="post" action="{% url 'dashboard:model_deploy' device.pk 'ml' %}">{% csrf_token %}<input type="hidden" name="operation" value="disable"><button class="button secondary">Disable ML</button></form>{% endif %}
+      {% if profile.dl_model %}<form class="mt-3" method="post" action="{% url 'dashboard:model_deploy' device.pk 'dl' %}">{% csrf_token %}<input type="hidden" name="operation" value="disable"><button class="button secondary">Disable LSTM</button></form>{% endif %}
+    </section>
+  </div>
+  <section class="panel"><h2>Reviewed normal baselines</h2>
+    {% if sessions %}<form method="post" class="form-stack narrow" action="{% url 'dashboard:device_baseline' device.pk %}">{% csrf_token %}
+      <label>Saved recording<select name="session" required><option value="">Select</option>{% for item in sessions %}<option value="{{ item.pk }}">{{ item.name }}</option>{% endfor %}</select></label>
+      <label>Workload<select name="context">{% for key,name in workloads %}<option value="{{ key }}">{{ name }}</option>{% endfor %}</select></label>
+      <label><input name="verified" type="checkbox" required> I reviewed this recording as normal for the selected workload.</label>
+      <button class="button primary">Save baseline</button>
+    </form>{% else %}<p class="empty">Save a recording from Data Collection to review a baseline.</p>{% endif %}
+    {% for item in baselines %}<article class="record-row"><strong>{{ item.context }}</strong><span>{{ item.observations }} observations · {{ item.reviewed_at }}</span></article>{% endfor %}
+  </section>
+{% endblock %}

@@ -1,0 +1,44 @@
+{% extends 'base_user.html' %}
+{% block content %}
+  {% include 'partials/workspace_heading.html' with detail="Review the evidence, target and impact before authorizing an action." %}
+  <section class="panel"><h2>Propose a corrective action</h2>
+    {% if devices %}<form method="post" action="{% url 'dashboard:action_create' %}" class="form-stack narrow">{% csrf_token %}
+      <label>Device<select name="device" required>{% for device in devices %}<option value="{{ device.pk }}">{{ device.label }}</option>{% endfor %}</select></label>
+      <label>Action<select name="kind"><option value="verify">Begin recovery observation</option><option value="notice">Send workspace notification</option><option value="interval">Adjust monitoring interval</option>{% if grants %}<option value="restart_service">Restart an enrolled test service</option><option value="stop_test_process">Stop an enrolled test process</option>{% endif %}</select></label>
+      <label>Sampling seconds (interval only)<input type="number" min="2" max="300" value="10" name="seconds"></label>
+      {% if grants %}<label>Collector grant (test targets only)<select name="grant"><option value="">Select enrolled target</option>{% for grant in grants %}<option value="{{ grant.grant_id }}">{{ grant.device.label }} · {{ grant.label }}</option>{% endfor %}</select></label>{% endif %}
+      <button class="button secondary">Propose</button>
+    </form>{% else %}<p class="empty">Register a device to propose an action.</p>{% endif %}
+  </section>
+  <section class="panel"><h2>Action records</h2>
+    {% if mode == "history" %}
+      <form method="get" class="filters mb-3">
+        <label>Status<select name="status"><option value="">All</option><option value="proposed" {% if status_filter == 'proposed' %}selected{% endif %}>Pending</option><option value="approved" {% if status_filter == 'approved' %}selected{% endif %}>Approved</option><option value="rejected" {% if status_filter == 'rejected' %}selected{% endif %}>Rejected</option><option value="executed" {% if status_filter == 'executed' %}selected{% endif %}>Executed</option><option value="failed" {% if status_filter == 'failed' %}selected{% endif %}>Failed</option><option value="expired" {% if status_filter == 'expired' %}selected{% endif %}>Expired</option></select></label>
+        <button class="button secondary small">Filter</button>
+      </form>
+    {% endif %}
+    {% for item in page_obj %}<details class="message-item">
+      <summary><strong>{{ item.get_kind_display }}</strong><span>{{ item.device.label }} · {{ item.status }}</span></summary>
+      <div class="action-stepper" aria-label="Action lifecycle">
+        <span class="action-step is-done">Proposed</span>
+        {% if item.status == "proposed" %}
+          <span class="action-step is-active">Awaiting User Approval</span>
+          <span class="action-step">Executor</span>
+          <span class="action-step">Recovery Check</span>
+        {% elif item.status == "rejected" or item.status == "expired" or item.status == "failed" %}
+          <span class="action-step is-failed">{{ item.status|title }}</span>
+        {% else %}
+          <span class="action-step is-done">Approved</span>
+          <span class="action-step {% if item.status == 'executed' %}is-done{% else %}is-active{% endif %}">{{ item.status|title }}</span>
+          <span class="action-step {% if item.verification.status == 'Observed' %}is-done{% elif item.verification.status %}is-failed{% else %}is-active{% endif %}">{{ item.verification.status|default:"Verification Pending" }}</span>
+        {% endif %}
+      </div>
+      <dl class="details-list"><div><dt>Target</dt><dd>{{ item.parameters.target|default:item.device.label }}</dd></div><div><dt>Reason</dt><dd>{{ item.reason }}</dd></div><div><dt>Expected benefit</dt><dd>{{ item.benefit }}</dd></div><div><dt>Impact and risk</dt><dd>{{ item.risk }}</dd></div>
+      {% if item.parameters.seconds %}<div><dt>New interval</dt><dd>{{ item.parameters.seconds }} s</dd></div>{% endif %}
+      {% if item.evidence %}<div><dt>Supporting sample</dt><dd>{{ item.evidence }}</dd></div>{% endif %}
+      {% if item.result %}<div><dt>Execution</dt><dd>{{ item.result }}</dd></div>{% endif %}{% if item.verification %}<div><dt>Verification</dt><dd>{{ item.verification }}</dd></div>{% endif %}</dl>
+      {% if item.status == "proposed" %}<form class="flex flex-wrap gap-2 mt-3" method="post" action="{% url 'dashboard:action_review' item.pk %}" data-confirm="Record this decision for the displayed device and target?">{% csrf_token %}<button class="button primary small" name="decision" value="approve">Approve</button><button class="button secondary small" name="decision" value="reject">Reject</button></form>{% endif %}
+    </details>{% empty %}<p class="empty">No proposed or recorded actions.</p>{% endfor %}
+    {% include 'partials/pagination.html' %}
+  </section>
+{% endblock %}

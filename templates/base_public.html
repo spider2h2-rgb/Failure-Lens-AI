@@ -1,0 +1,6 @@
+{% extends 'base.html' %}
+{% block shell %}
+  {% include 'partials/public_header.html' %}
+  <main id="main">{% block content %}{% endblock %}</main>
+  {% include 'partials/footer.html' %}
+{% endblock %}

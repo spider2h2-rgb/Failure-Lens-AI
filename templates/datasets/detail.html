@@ -1,0 +1,74 @@
+{% extends 'base_workspace.html' %}
+{% block content %}
+  {% url 'dashboard:dataset_add_version' dataset.pk as version_url %}
+  {% include 'partials/workspace_heading.html' with detail=dataset.get_scope_display action_url=version_url action_label="Add Version" %}
+  <section class="panel"><div class="panel-heading"><h2>Version {{ version.version }}</h2><span class="pill">{{ dataset.get_scope_display }}</span></div>
+    <dl class="details-list">
+      <div><dt>Dataset ID</dt><dd><code>{{ dataset.pk }}</code></dd></div>
+      <div><dt>Imported</dt><dd>{{ version.created_at|date:"j M Y, H:i T" }}</dd></div>
+      <div><dt>Records</dt><dd>{{ version.record_count }}</dd></div>
+      <div><dt>Independent label</dt><dd>{{ version.label_column|default:"Unavailable" }}</dd></div>
+      <div><dt>Source permission</dt><dd>{{ version.source_license|default:"Personal or unspecified" }}</dd></div>
+      {% if version.source_url %}<div><dt>Source</dt><dd><a class="text-link" href="{{ version.source_url }}" rel="noreferrer">{{ version.source_url }}</a></dd></div>{% endif %}
+      {% if version.provenance.notes %}<div><dt>Provenance</dt><dd>{{ version.provenance.notes }}</dd></div>{% endif %}
+      <div><dt>Data quality</dt><dd>{{ version.quality_status }}</dd></div>
+      <div><dt>Preprocessing</dt><dd>{{ version.preprocessing_status }}</dd></div>
+      <div><dt>Training</dt><dd>{{ version.training_status }}</dd></div>
+    </dl>
+    <div class="flex flex-wrap gap-2 mt-3" aria-label="Dataset versions">{% for entry in dataset.versions.all %}<a class="button secondary small" href="{% url 'dashboard:dataset_version' dataset.pk entry.version %}" {% if entry.pk == version.pk %}aria-current="page"{% endif %}>Version {{ entry.version }}</a>{% endfor %}</div>
+  </section>
+  <section class="panel">
+    <div class="panel-heading"><h2>{% if job %}Processed data{% else %}Raw data{% endif %}</h2><div class="flex flex-wrap gap-2">
+      <a class="button secondary small" href="{% url 'dashboard:dataset_export' dataset.pk version.version 'csv' %}{% if job %}?job={{ job.pk }}{% endif %}">Export CSV</a>
+      <a class="button secondary small" href="{% url 'dashboard:dataset_export' dataset.pk version.version 'parquet' %}{% if job %}?job={{ job.pk }}{% endif %}">Export Parquet</a>
+      {% if job %}<a class="button secondary small" href="{% url 'dashboard:dataset_version' dataset.pk version.version %}">View raw data</a>{% endif %}
+    </div></div>
+    <form method="get" class="filters">
+      {% if job %}<input type="hidden" name="job" value="{{ job.pk }}">{% endif %}
+      <label>Search values<input type="search" name="q" value="{{ q }}"></label>
+      <label>Filter column<select name="filter_column"><option value="">All columns</option>{% for name in columns %}<option {% if name == filter_column %}selected{% endif %}>{{ name }}</option>{% endfor %}</select></label>
+      <label>Chart column<select name="column"><option value="">Select a numeric column</option>{% for name in columns %}<option {% if name == column %}selected{% endif %}>{{ name }}</option>{% endfor %}</select></label>
+      <label>Chart<select name="chart"><option value="distribution">Distribution</option><option value="time" {% if request.GET.chart == 'time' %}selected{% endif %}>Time series</option></select></label>
+      <label>Time axis column<select name="time_column"><option value="">Select a time column</option>{% for name in columns %}<option {% if name == time_column %}selected{% endif %}>{{ name }}</option>{% endfor %}</select></label>
+      <button class="button primary small">Apply</button>
+    </form>
+    {% if chart %}{{ chart|json_script:"dataset-chart" }}<div class="data-chart" data-data-chart="dataset-chart"></div>{% elif column %}<p class="empty">No numeric chart values are available for this filter.</p>{% endif %}
+    <div class="table-scroll"><table class="data-table"><thead><tr>{% for name in columns %}<th scope="col">{{ name }}</th>{% endfor %}</tr></thead>
+      <tbody>{% for row in rows %}<tr>{% for cell in row %}<td>{{ cell|truncatechars:140 }}</td>{% endfor %}</tr>{% empty %}<tr><td colspan="{{ columns|length }}">No matching rows.</td></tr>{% endfor %}</tbody></table></div>
+    {% include 'partials/pagination.html' %}
+  </section>
+  <section class="panel"><h2>Schema and raw data quality</h2>
+    <p>{{ version.quality.missing_cells }} missing cells · {{ version.quality.duplicate_rows }} duplicate rows</p>
+    <details><summary>Inspect columns and missing counts</summary><div class="table-scroll"><table class="data-table"><thead><tr><th>Column</th><th>Type</th></tr></thead><tbody>{% for name, dtype in version.schema.items %}<tr><td>{{ name }}</td><td>{{ dtype }}</td></tr>{% endfor %}</tbody></table></div>
+    <div class="record-list">{% for name, count in version.quality.missing_by_column.items %}<div class="record-row"><span>{{ name }}</span><span>{{ count }} missing</span></div>{% endfor %}</div></details>
+  </section>
+  <section class="panel" data-preprocessing-viz="pipeline-summary">
+    <h2>Data Engineering Pipeline</h2>
+    <div class="prep-strip" data-prep-stages></div>
+    <p class="muted" data-prep-detail role="status"></p>
+    {% if job %}
+      <form class="filters mt-3" data-trace-form>
+        <label>Trace raw row index (0–{{ version.record_count|add:"-1" }})<input type="number" name="row" min="0" max="{{ version.record_count|add:'-1' }}" value="0"></label>
+        <button class="button secondary small" type="submit">Trace record</button>
+      </form>
+      <div data-trace-output></div>
+    {% endif %}
+    {{ pipeline_summary|json_script:"pipeline-summary" }}
+  </section>
+  {% if job %}<section class="panel"><h2>Preprocessing results</h2><p>{{ job.report.before.rows }} raw rows → {{ job.report.after.rows }} processed rows · {{ job.report.training_rows }} training rows · {{ job.report.generated_features }} generated fields</p>
+    <p>{{ job.report.invalid_timestamps }} invalid timestamps · {{ job.report.aligned_duplicates }} aligned duplicates · {{ job.report.after.missing_cells }} missing cells after processing</p>
+    <details><summary>Validation and outlier counts</summary>{% for name, count in job.report.invalid_metrics.items %}<p>{{ name }} · {{ count }} invalid</p>{% endfor %}{% for name, count in job.report.outliers.items %}<p>{{ name }} · {{ count }} marked as outliers</p>{% endfor %}</details>
+    <details><summary>Feature schema v{{ job.feature_schema_version }}</summary>{% for name, description in job.feature_descriptions.items %}<div class="record-row"><code>{{ name }}</code><span>{{ description }}</span></div>{% endfor %}</details>
+    <details><summary>Fitted transformations</summary><p>Training rows {{ job.fitted_config.training_rows }}{% if job.fitted_config.train_cutoff %} · Through {{ job.fitted_config.train_cutoff }}{% endif %}</p>
+    {% for name, values in job.fitted_config.scaling.items %}<p>{{ name }} · Mean {{ values.0|floatformat:3 }} · Standard deviation {{ values.1|floatformat:3 }}</p>{% endfor %}</details>
+  </section>{% endif %}
+  <div class="dashboard-grid">
+    <section class="panel"><h2>Configure preprocessing</h2><form class="form-stack" method="post" action="{% url 'dashboard:dataset_process' dataset.pk version.version %}">{% csrf_token %}{% include 'partials/form.html' %}<button class="button primary">Queue preprocessing</button></form></section>
+    <section class="panel"><h2>Processing runs</h2><p class="muted">The monitoring worker executes queued jobs. Reload this page to see updated statuses.</p>
+      {% for item in jobs %}<article class="record-row"><div>{{ item.created_at|date:"j M Y, H:i T" }}{% if item.error %}<p>{{ item.error }}</p>{% endif %}</div>
+      {% if item.status == "succeeded" %}<a class="text-link" href="{% url 'dashboard:dataset_version' dataset.pk version.version %}?job={{ item.pk }}">View results</a>{% else %}<span class="pill">{{ item.get_status_display }}</span>{% endif %}</article>
+      {% empty %}<p class="empty">No preprocessing jobs yet.</p>{% endfor %}
+    </section>
+  </div>
+  <form method="post" action="{% url 'dashboard:dataset_delete' dataset.pk %}" data-confirm="Delete this dataset, its raw versions and all processed artifacts?">{% csrf_token %}<button class="button secondary">Delete dataset</button></form>
+{% endblock %}

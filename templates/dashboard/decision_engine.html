@@ -1,0 +1,35 @@
+{% extends 'base_admin.html' %}
+{% block content %}
+  {% include 'partials/workspace_heading.html' with detail="Review adaptive escalation policies, active device intelligence counts, and aggregate prediction states." %}
+  <div class="stat-grid">
+    <article class="stat"><span class="tile-icon" data-icon="laptop"></span><p>Configured profiles</p><strong>{{ active_slots.total_profiles }}</strong></article>
+    <article class="stat"><span class="tile-icon" data-icon="chart-no-axes-combined"></span><p>Active ML slots</p><strong>{{ active_slots.ml_deployed }}</strong></article>
+    <article class="stat"><span class="tile-icon" data-icon="brain-circuit"></span><p>Active LSTM slots</p><strong>{{ active_slots.dl_deployed }}</strong></article>
+    <article class="stat"><span class="tile-icon" data-icon="shield-check"></span><p>RAM floor enabled</p><strong>{{ active_slots.safety_floor_enabled }}</strong></article>
+  </div>
+  <div class="dashboard-grid">
+    <section class="panel"><h2>Aggregate prediction states</h2>
+      {% for row in state_counts %}
+        <div class="record-row"><span>{{ row.state }}</span><strong>{{ row.total }}</strong></div>
+      {% empty %}<p class="empty">No predictions recorded yet.</p>{% endfor %}
+    </section>
+    <section class="panel"><h2>Adaptive DL execution breakdown</h2>
+      {% for row in dl_status_counts %}
+        <div class="record-row"><span>{{ row.dl_status }}</span><strong>{{ row.total }}</strong></div>
+      {% empty %}<p class="empty">No inference cycles recorded yet.</p>{% endfor %}
+    </section>
+  </div>
+  <section class="panel">
+    <div class="panel-heading"><h2>Validation-derived state policy</h2><a class="button secondary small" href="{% url 'dashboard:admin_comparison' %}">Model comparison &amp; replay</a></div>
+    <div class="table-scroll">
+      <table class="data-table">
+        <thead><tr><th>State</th><th>Escalation rule</th></tr></thead>
+        <tbody>
+          {% for name, desc in policy_states %}
+            <tr><td><strong>{{ name }}</strong></td><td style="white-space:normal">{{ desc }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+{% endblock %}

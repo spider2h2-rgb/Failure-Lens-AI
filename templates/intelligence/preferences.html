@@ -1,0 +1,32 @@
+{% extends 'base_workspace.html' %}
+{% block content %}
+  {% include 'partials/workspace_heading.html' with detail="Investigations use bounded evidence from the authorized device." %}
+  <section class="panel narrow"><h2>Evidence and provider settings</h2>
+    <p class="muted">The local evidence report uses measured telemetry. Optional Ollama or HTTPS provider summaries receive only aggregate evidence categories.</p>
+    {% if form %}
+      <form class="form-stack" method="post">{% csrf_token %}{% include 'partials/form.html' %}<button class="button primary">Save preferences</button></form>
+      <a class="button secondary mt-3" href="{% url 'dashboard:intelligence_incidents' %}">View investigations</a>
+    {% else %}
+      <dl class="details-list">
+        <div><dt>Configured provider</dt><dd>{{ provider_name }}</dd></div>
+        <div><dt>Configured model</dt><dd>{{ provider_model }}</dd></div>
+        <div><dt>Tool execution cap</dt><dd>{{ max_tools }} tools · {{ budget_seconds }}s budget</dd></div>
+      </dl>
+      <p class="muted mt-3">Each device owner controls provider summaries for their own investigations. Local Ollama calls defer automatically if host memory drops below 768 MiB or reaches 94%.</p>
+    {% endif %}
+  </section>
+  {% if not form %}
+    <div class="dashboard-grid">
+      <section class="panel"><h2>Aggregate investigation status</h2>
+        {% for row in status_counts %}
+          <div class="record-row"><span>{{ row.status }}</span><strong>{{ row.total }}</strong></div>
+        {% empty %}<p class="empty">No investigations recorded yet.</p>{% endfor %}
+      </section>
+      <section class="panel"><h2>Allowlisted read-only tools ({{ tools|length }})</h2>
+        <div class="flex flex-wrap gap-2 mt-2">
+          {% for name in tools %}<span class="pill"><code>{{ name }}</code></span>{% endfor %}
+        </div>
+      </section>
+    </div>
+  {% endif %}
+{% endblock %}

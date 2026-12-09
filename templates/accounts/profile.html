@@ -1,0 +1,14 @@
+{% extends 'base_workspace.html' %}
+{% block content %}
+  {% include 'partials/workspace_heading.html' with title="Profile" detail="Review and edit your account identity." %}
+  <div class="dashboard-grid">
+    <section class="panel"><h2>Personal details</h2>
+      <form method="post" enctype="multipart/form-data" class="form-stack">{% csrf_token %}{% include 'partials/form.html' %}<button class="button primary">Save profile</button></form>
+    </section>
+    <section class="panel"><h2>Account details</h2>
+      {% if profile.avatar %}<img class="avatar" src="{% url 'accounts:avatar' %}" alt="Your profile picture">{% else %}<div class="avatar placeholder">{{ user.display_name|first|upper }}</div>{% endif %}
+      <dl class="details-list"><div><dt>Role</dt><dd>{{ user.get_role_display }}</dd></div><div><dt>Account created</dt><dd>{{ user.date_joined|date:'j M Y, H:i T' }}</dd></div><div><dt>Last login</dt><dd>{{ user.last_login|date:'j M Y, H:i T'|default:'Unavailable' }}</dd></div></dl>
+      <div class="link-stack"><a href="{% url 'accounts:password_change' %}">Change password</a><a href="{% url 'accounts:settings' %}">Preferences and sessions</a></div>
+    </section>
+  </div>
+{% endblock %}

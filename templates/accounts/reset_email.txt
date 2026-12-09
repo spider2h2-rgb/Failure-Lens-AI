@@ -1,0 +1,5 @@
+A password reset was requested for your FailureLens AI account.
+
+{{ protocol }}://{{ domain }}{% url 'accounts:password_reset_confirm' uidb64=uid token=token %}
+
+If you did not submit the request, you can disregard this email.

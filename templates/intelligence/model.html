@@ -1,0 +1,44 @@
+{% extends 'base_workspace.html' %}
+{% block content %}
+  {% include 'partials/workspace_heading.html' with detail=model.job.dataset_version.dataset.name %}
+  <section class="panel"><div class="panel-heading"><h2>Model version</h2><span class="pill">{% if model.approved_at %}Approved{% else %}Review pending{% endif %}</span></div>
+    <dl class="details-list">
+      <div><dt>Identifier and version</dt><dd><code>{{ model.pk }}</code> · v{{ model.revision }}</dd></div><div><dt>Algorithm</dt><dd>{{ model.job.get_algorithm_display }}</dd></div>
+      <div><dt>Dataset scope</dt><dd>{{ model.evaluation.source_scope }}</dd></div><div><dt>Feature schema</dt><dd>v{{ model.feature_schema.version }} · {{ model.feature_schema.metrics|join:", " }}</dd></div>
+      <div><dt>Window and cadence</dt><dd>{{ model.feature_schema.window }} samples · {{ model.feature_schema.cadence_seconds }} seconds</dd></div>
+      <div><dt>Prediction horizon</dt><dd>{% if model.job.algorithm == "lstm" %}Reconstruction of current window{% else %}{{ model.job.config.horizon_seconds }} seconds{% endif %}</dd></div>
+      <div><dt>Training duration</dt><dd>{{ model.duration_ms|floatformat:1 }} ms</dd></div><div><dt>Artifact SHA-256</dt><dd><code>{{ model.checksum }}</code></dd></div>
+      <div><dt>Live deployment</dt><dd>{% if installed %}{% for item in installed %}Active on {{ item.device.label }}{% endfor %}{% elif model.live_compatible %}Available for its recorded device{% else %}Research evaluation{% endif %}</dd></div>
+    </dl>
+    {% if not model.approved_at %}<form class="mt-4" method="post" action="{% url 'dashboard:model_approve' model.pk %}" data-confirm="Approve this evaluated version after reviewing its held-out results?">{% csrf_token %}<button class="button primary">Approve model</button></form>{% endif %}
+    {% for device in target_devices %}{% if model.approved_at %}
+    {% if model.job.algorithm == 'lstm' %}{% url 'dashboard:model_deploy' device.pk 'dl' as deploy_url %}{% else %}{% url 'dashboard:model_deploy' device.pk 'ml' as deploy_url %}{% endif %}
+    <form class="mt-4" action="{{ deploy_url }}" method="post">{% csrf_token %}<input type="hidden" name="operation" value="deploy"><input type="hidden" name="model" value="{{ model.pk }}"><button class="button primary">Deploy to {{ device.label }}</button></form>
+    {% endif %}{% endfor %}
+  </section>
+  <div class="dashboard-grid">
+    <section class="panel"><h2>Held-out results</h2><p class="muted">Independent sessions in training, validation and test: {{ model.evaluation.independent_sessions.train }}, {{ model.evaluation.independent_sessions.validation }}, {{ model.evaluation.independent_sessions.test }}.</p>
+      {% include 'intelligence/metrics.html' with metrics=model.evaluation.test %}
+      {% if model.evaluation.test.confusion_matrix %}
+        {{ model.evaluation.test.confusion_matrix|json_script:"model-confusion-data" }}
+        <div class="data-chart" style="height:240px" data-confusion-chart="model-confusion-data"></div>
+      {% endif %}
+    </section>
+    <section class="panel"><h2>Validation and latency</h2>{% include 'intelligence/metrics.html' with metrics=model.evaluation.validation %}
+      <p>Median {{ model.evaluation.latency.median_ms|floatformat:3 }} ms · P95 {{ model.evaluation.latency.p95_ms|floatformat:3 }} ms · P99 {{ model.evaluation.latency.p99_ms|floatformat:3 }} ms ({{ model.evaluation.latency.samples }} scores).</p>
+    </section>
+  </div>
+  {% if model.job.algorithm == "lstm" %}
+    <section class="panel">
+      <h2>Conceptual 3D LSTM Autoencoder Architecture</h2>
+      <p class="muted">Conceptual layer layout parameterized by this model's real window ({{ model.feature_schema.window }}), features ({{ model.fit.features }}), hidden units ({{ model.fit.hidden }}), and validation threshold ({{ model.fit.threshold|floatformat:4 }}).</p>
+      {{ model.fit|json_script:"neural-model-config" }}
+      <div class="neural-3d-slot mt-3" data-neural-stage="neural-model-config"></div>
+    </section>
+  {% endif %}
+  {% if model.evaluation.threshold_baseline %}<section class="panel"><h2>Threshold baseline on the same held-out data</h2>{% include 'intelligence/metrics.html' with metrics=model.evaluation.threshold_baseline %}</section>{% endif %}
+  {% if model.evaluation.training_resources %}<section class="panel"><h2>Worker resource measurements</h2>
+    {% include 'intelligence/metrics.html' with metrics=model.evaluation.training_resources %}
+  </section>{% endif %}
+  <section class="panel"><h2>Training configuration</h2><dl class="details-list">{% for key,value in model.job.config.items %}<div><dt>{{ key }}</dt><dd>{{ value }}</dd></div>{% endfor %}</dl></section>
+{% endblock %}

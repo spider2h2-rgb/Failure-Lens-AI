@@ -1,0 +1,19 @@
+{% extends 'base_workspace.html' %}
+{% block content %}
+  {% include 'partials/workspace_heading.html' with detail="Review measured results from independent test sessions." %}
+  <section class="panel">
+    {% if comparison %}<p class="muted">Compare matching tasks and source versions. A classification score and an autoencoder reconstruction score have different units and meanings.</p>{% endif %}
+    {% if not user.is_platform_admin %}<div class="flex flex-wrap gap-2 mb-3"><a class="button secondary small" href="{% url 'dashboard:personal_ml' %}">Train ML model</a><a class="button secondary small" href="{% url 'dashboard:personal_dl' %}">Train LSTM</a><a class="button secondary small" href="{% url 'dashboard:prepare_recordings' %}">Prepare saved recordings</a></div>{% endif %}
+    <div class="table-scroll"><table class="data-table"><thead><tr><th>Model</th><th>Task</th><th>Source version</th><th>Test precision</th><th>Test recall</th><th>P95 score latency</th><th>Approval</th></tr></thead><tbody>
+      {% for model in page_obj %}<tr><td><a class="text-link" href="{% url 'dashboard:model_detail' model.pk %}">{{ model.display_name }}</a></td><td>{{ model.job.task }}</td><td>{{ model.job.dataset_version.dataset.name }} · v{{ model.job.dataset_version.version }}</td>
+      <td>{{ model.evaluation.test.precision|floatformat:3|default:"—" }}</td><td>{{ model.evaluation.test.recall|floatformat:3|default:"—" }}</td><td>{{ model.evaluation.latency.p95_ms|floatformat:3 }} ms</td><td>{% if model.approved_at %}Approved{% else %}Review pending{% endif %}</td></tr>
+      {% empty %}<tr><td colspan="7">No evaluated models yet.</td></tr>{% endfor %}
+    </tbody></table></div>
+    {% include 'partials/pagination.html' %}
+  </section>
+  {% if comparison %}<section class="panel"><h2>Matched architecture replay</h2><p class="muted">Select versions from the same source and window schema. The replay compares alert policies on the held-out data.</p><form method="post" action="{% url 'dashboard:model_replay' %}" class="form-stack">{% csrf_token %}
+    <label>ML version<select name="ml" required><option value="">Choose</option>{% for model in page_obj %}{% if model.job.algorithm != 'lstm' %}<option value="{{ model.pk }}">{{ model.display_name }}</option>{% endif %}{% endfor %}</select></label>
+    <label>LSTM version<select name="dl" required><option value="">Choose</option>{% for model in page_obj %}{% if model.job.algorithm == 'lstm' %}<option value="{{ model.pk }}">{{ model.display_name }}</option>{% endif %}{% endfor %}</select></label>
+    <button class="button secondary">Run matched replay</button>
+  </form></section>{% endif %}
+{% endblock %}

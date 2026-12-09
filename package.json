@@ -1,0 +1,21 @@
+{
+  "name": "failurelens-ai",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test:browser": "node frontend/tests/browser.mjs",
+    "build": "tailwindcss -i frontend/tailwind.css -o static/css/tailwind.css --minify && esbuild frontend/ui.js frontend/architecture.js frontend/chart.js frontend/data.js frontend/pipeline.js frontend/pipeline_3d.js frontend/neural_3d.js frontend/visualizations.js --bundle --splitting --format=esm --target=es2022 --minify --outdir=static/bundles && node frontend/notices.mjs"
+  },
+  "dependencies": {
+    "echarts": "^6.1.0",
+    "gsap": "^3.15.1",
+    "lucide": "npm:lucide-static@^0.577.0",
+    "three": "^0.183.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/cli": "^4.3.5",
+    "esbuild": "^0.27.0",
+    "playwright-core": "^1.65.2",
+    "tailwindcss": "^4.3.5"
+  }
+}

@@ -1,0 +1,64 @@
+name: Model Release — Real Bundle Verification
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+      - "model-*"
+    branches: [main]
+    paths:
+      - "ml_engine/**"
+      - "dl_engine/**"
+      - "decision_engine/**"
+      - "preprocessing/**"
+      - "collector/schema.py"
+      - "requirements-ai.txt"
+      - "tests/fixtures/golden_readings.json"
+      - "tests/test_model_bundle_release.py"
+  pull_request:
+    branches: [main]
+    paths:
+      - "ml_engine/**"
+      - "dl_engine/**"
+      - "decision_engine/**"
+      - "preprocessing/**"
+      - "collector/schema.py"
+      - "requirements-ai.txt"
+      - "tests/fixtures/golden_readings.json"
+      - "tests/test_model_bundle_release.py"
+
+concurrency:
+  group: model-release-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  real-model-bundle-release:
+    name: Real ML/DL Bundle Train, Load, Predict & Rollback
+    runs-on: ubuntu-latest
+    env:
+      APP_ENV: local
+      DJANGO_DEBUG: "true"
+      DJANGO_ALLOWED_HOSTS: "localhost,127.0.0.1,testserver"
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            requirements-ai.txt
+
+      - name: Install backend and AI dependencies (CPU PyTorch)
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.14,<3"
+          pip install "scikit-learn>=1.8,<2" "xgboost>=3.2,<4" "joblib>=1.5,<2" "langgraph>=1,<2"
+
+      - name: Run real model bundle release and rollback tests
+        run: python manage.py test tests.test_model_bundle_release tests.test_golden_pipeline ml_engine decision_engine --verbosity=2

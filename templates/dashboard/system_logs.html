@@ -1,0 +1,37 @@
+{% extends 'base_admin.html' %}
+{% block content %}
+  {% include 'partials/workspace_heading.html' with detail="Inspect platform-level operational events and aggregate stage counts without exposing private device telemetry." %}
+  <section class="panel"><h2>Aggregate stage activity</h2>
+    <div class="signal-grid">
+      {% for row in stage_counts %}
+        <div><strong>{{ row.stage }}</strong><span>{{ row.status }} · {{ row.total }} events</span></div>
+      {% empty %}<p class="empty">No pipeline events recorded yet.</p>{% endfor %}
+    </div>
+  </section>
+  <section class="panel"><h2>Operational event log</h2>
+    <form method="get" class="filters">
+      <label>Stage<input type="search" name="stage" value="{{ stage_filter }}" placeholder="e.g. training.finished"></label>
+      <label>Status<input type="search" name="status" value="{{ status_filter }}" placeholder="e.g. success"></label>
+      <button class="button primary small">Filter</button>
+    </form>
+    <div class="table-scroll">
+      <table class="data-table">
+        <thead><tr><th>Timestamp</th><th>Stage</th><th>Route</th><th>Status</th><th>Duration</th><th>Model</th><th>Correlation ID</th></tr></thead>
+        <tbody>
+          {% for ev in page_obj %}
+            <tr>
+              <td>{{ ev.timestamp|date:"j M Y, H:i:s T" }}</td>
+              <td><code>{{ ev.stage }}</code></td>
+              <td>{{ ev.source }} → {{ ev.destination }}</td>
+              <td><span class="pill">{{ ev.status }}</span></td>
+              <td>{{ ev.duration_ms|floatformat:2 }} ms</td>
+              <td>{{ ev.model_version|default:"—" }}</td>
+              <td><code>{{ ev.correlation_id }}</code></td>
+            </tr>
+          {% empty %}<tr><td colspan="7">No matching operational logs.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% include 'partials/pagination.html' %}
+  </section>
+{% endblock %}

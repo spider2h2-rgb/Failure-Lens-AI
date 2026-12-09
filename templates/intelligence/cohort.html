@@ -1,0 +1,5 @@
+{% extends 'base_user.html' %}
+{% block content %}
+  {% include 'partials/workspace_heading.html' with detail="Combine saved intervals from the same device while preserving independent session identifiers." %}
+  <section class="panel narrow"><p class="muted">Keep distinct recordings for training, validation and test. Select the normal-review option only after reviewing each recording.</p><form method="post" class="form-stack">{% csrf_token %}{% include 'partials/form.html' %}<button class="button primary">Create dataset versions</button></form></section>
+{% endblock %}

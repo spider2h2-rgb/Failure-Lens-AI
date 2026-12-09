@@ -1,0 +1,24 @@
+{% load static %}<!doctype html>
+<html lang="en" data-theme-preference="{{ theme|default:'system' }}" data-signed-in="{% if user.is_authenticated %}true{% else %}false{% endif %}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="FailureLens AI, an adaptive system intelligence and agentic investigation platform.">
+  <title>{% block title %}FailureLens AI{% endblock %}</title>
+  <link rel="icon" type="image/png" href="{% static 'favicon.png' %}">
+  <script src="{% static 'js/theme.js' %}"></script>
+  <link rel="stylesheet" href="{% static 'css/tailwind.css' %}">
+  <link rel="stylesheet" href="{% static 'css/site.css' %}">
+  <link rel="stylesheet" href="{% static 'css/workspace.css' %}">
+  <link rel="stylesheet" href="{% static 'css/data.css' %}">
+  <link rel="stylesheet" href="{% static 'css/visualization.css' %}">
+  <script type="module" src="{% static 'bundles/ui.js' %}"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  {% block shell %}{% endblock %}
+  {% if messages %}<div class="toasts" aria-live="polite">
+    {% for message in messages %}<div class="toast {{ message.tags }}"><span>{{ message }}</span><button class="icon-button" type="button" data-dismiss aria-label="Dismiss message"><span data-icon="x"></span></button></div>{% endfor %}
+  </div>{% endif %}
+</body>
+</html>

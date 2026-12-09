@@ -1,0 +1,2 @@
+"""FailureLens notifications application."""
+

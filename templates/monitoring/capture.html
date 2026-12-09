@@ -1,0 +1,29 @@
+{% extends 'base_user.html' %}
+{% block content %}
+  {% include 'partials/workspace_heading.html' with detail="Review the recorded workload intervals for this device." %}
+  <section class="panel">
+    <div class="panel-heading"><h2>{{ session.device.label }}</h2><span class="pill">{{ session.get_state_display }}</span></div>
+    <div class="flex flex-wrap gap-2">
+      {% if session.state == 'running' %}<form method="post" action="{% url 'dashboard:capture_control' session.pk 'pause' %}">{% csrf_token %}<button class="button secondary small">Pause recording</button></form>{% endif %}
+      {% if session.state != 'stopped' %}
+      <form method="post" action="{% url 'dashboard:capture_control' session.pk 'stop' %}">{% csrf_token %}<button class="button secondary small">Stop recording</button></form>
+      {% else %}
+      <form method="post" action="{% url 'dashboard:capture_control' session.pk 'save' %}">{% csrf_token %}<button class="button primary small">Save to Personal Dataset</button></form>
+      <form method="post" action="{% url 'dashboard:capture_control' session.pk 'delete' %}" data-confirm="Remove this recording session?">{% csrf_token %}<button class="button secondary small">Delete session</button></form>
+      {% endif %}
+      <a class="button secondary small" href="{% url 'dashboard:capture_export' session.pk %}">Export CSV</a>
+      {% if session.dataset_id %}<a class="button secondary small" href="{% url 'dashboard:dataset_detail' session.dataset_id %}">View saved dataset</a>{% endif %}
+    </div>
+  </section>
+  {% if session.state != 'stopped' %}
+  <section class="panel narrow"><h2>Workload context</h2>
+    {% if session.state == 'paused' %}{% url 'dashboard:capture_control' session.pk 'resume' as action_url %}{% else %}{% url 'dashboard:capture_control' session.pk 'label' as action_url %}{% endif %}
+    <form method="post" action="{{ action_url }}" class="form-stack">{% csrf_token %}{% include 'partials/form.html' %}
+      <button class="button primary small">{% if session.state == 'paused' %}Resume recording{% else %}Change workload label{% endif %}</button>
+    </form>
+  </section>
+  {% endif %}
+  <section class="panel"><h2>Recording intervals</h2>{% for span in spans %}
+    <article class="record-row"><div><strong>{{ span.workload }}</strong><p>{{ span.notes }}</p></div><span>{{ span.started_at|date:"j M Y, H:i:s" }} to {{ span.ended_at|date:"j M Y, H:i:s"|default:"now" }}</span></article>
+  {% endfor %}</section>
+{% endblock %}

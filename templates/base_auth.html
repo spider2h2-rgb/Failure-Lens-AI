@@ -1,0 +1,8 @@
+{% extends 'base.html' %}
+{% block shell %}
+<header class="auth-header container">{% include 'partials/brand.html' %}<div class="flex items-center gap-3"><button class="icon-button" type="button" data-theme-toggle aria-label="Toggle theme" title="Toggle theme"><span data-icon="sun"></span></button><a class="button small secondary" href="{% url 'core:home' %}">Back to Home</a></div></header>
+<main id="main" class="auth-shell container">
+  <aside class="auth-aside"><span class="auth-symbol" data-icon="activity" aria-hidden="true"></span><p class="eyebrow">FailureLens AI</p><h2>Device context.<br>Clearer decisions.</h2><p>Access your workspace for device registrations, account activity and notifications.</p></aside>
+  <section class="auth-card panel">{% block content %}{% endblock %}</section>
+</main>
+{% endblock %}

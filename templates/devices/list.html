@@ -1,0 +1,9 @@
+{% extends 'base_user.html' %}
+{% block content %}
+  {% url 'dashboard:connect_device' as connect_url %}
+  {% include 'partials/workspace_heading.html' with detail="Registrations belonging to your account." action_url=connect_url action_label="Connect Device" %}
+  <div class="panel record-list">
+    {% for device in page_obj %}<article class="record-row"><div><a class="text-link" href="{% url 'dashboard:device' device.pk %}">{{ device.label }}</a><div class="muted">{{ device.platform|default:'Platform unspecified' }}</div></div><span class="pill {% if device.connection_status == 'Online' %}available{% endif %}">{{ device.connection_status }}</span></article>{% empty %}<div class="empty-state"><span class="tile-icon" data-icon="laptop"></span><h2>No devices registered</h2><p>Register a device to give it an identity in your workspace.</p><a class="button primary" href="{{ connect_url }}">Register a device</a></div>{% endfor %}
+    {% include 'partials/pagination.html' %}
+  </div>
+{% endblock %}

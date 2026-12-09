@@ -1,0 +1,23 @@
+<header class="public-header">
+  <div class="container header-row">
+    {% include 'partials/brand.html' %}
+    <button class="icon-button mobile-menu" type="button" aria-label="Menu" aria-controls="public-menu" aria-expanded="false" data-public-toggle><span data-icon="menu"></span></button>
+    <div class="public-menu" id="public-menu">
+      <nav aria-label="Main navigation" class="public-links">
+        {% for href, label in public_links %}<a href="{{ href }}" {% if request.path == href %}aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}
+      </nav>
+      <div class="header-actions">
+        <button class="icon-button" type="button" data-theme-toggle title="Toggle theme" aria-label="Toggle theme"><span data-icon="sun"></span></button>
+        {% if user.is_authenticated %}
+          <a class="button small secondary" href="{% url 'dashboard:home' %}">Dashboard</a>
+          <a class="icon-button" href="{% url 'notifications:index' %}" title="Notifications" aria-label="Notifications, {{ unread_notifications }} unread"><span data-icon="bell"></span>{% if unread_notifications %}<b class="count">{{ unread_notifications }}</b>{% endif %}</a>
+          <a class="icon-button" href="{% url 'accounts:profile' %}" title="Profile" aria-label="Profile"><span data-icon="user-round"></span></a>
+          <form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button class="icon-button" title="Logout" aria-label="Logout"><span data-icon="log-out"></span></button></form>
+        {% else %}
+          <a class="icon-button" href="{% url 'accounts:login' %}" aria-label="Login" title="Login"><span data-icon="log-in"></span></a>
+          <a class="button primary small" href="{% url 'accounts:register' %}">Register</a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</header>

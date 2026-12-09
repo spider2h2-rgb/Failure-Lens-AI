@@ -1,0 +1,10 @@
+{% extends 'base_admin.html' %}
+{% block content %}
+  {% if device_only %}
+    {% include 'partials/workspace_heading.html' with detail="Aggregate registrations across the platform." %}
+    <section class="panel"><h2>Device registrations</h2><p class="display-count">{{ stats.devices }}</p><p class="muted">Private registration details are available to their owners.</p></section>
+  {% else %}
+    {% include 'partials/workspace_heading.html' with detail="Current counts from the platform database." %}
+    {% include 'dashboard/stats.html' %}<section class="panel"><h2>Platform counts</h2>{% include 'dashboard/chart.html' %}<p>Active administrators <strong>{{ stats.admins }}</strong></p></section>
+  {% endif %}
+{% endblock %}

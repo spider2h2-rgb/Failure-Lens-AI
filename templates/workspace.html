@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}{{ title|default:'Workspace' }} | FailureLens AI{% endblock %}
+{% block shell %}
+<div class="workspace" data-workspace>
+  <header class="workspace-header">
+    <div class="workspace-brand"><button class="icon-button" type="button" aria-label="Toggle sidebar" aria-controls="workspace-sidebar" aria-expanded="true" data-sidebar-toggle><span data-icon="panel-left"></span></button><a href="{% url 'dashboard:home' %}">{% block workspace_name %}Dashboard{% endblock %}</a></div>
+    <div class="workspace-search">
+      <button class="search-trigger" type="button" aria-label="Search workspace" data-open-search><span data-icon="search" aria-hidden="true"></span><span>Search workspace</span><kbd>/</kbd></button>
+    </div>
+    <div class="workspace-tools">
+      {% if not user.is_platform_admin %}<a class="device-state" href="{% url 'dashboard:devices' %}" data-device-header title="{{ selected_device.connection_status|default:'My Devices' }}" aria-label="Device status. {{ selected_device.connection_status|default:'My Devices' }}"><span data-icon="plug" aria-hidden="true"></span><span class="device-state-label">{{ selected_device.connection_status|default:'My Devices' }}</span></a>{% endif %}
+      <a class="icon-button" href="{% url 'core:home' %}" aria-label="Home" title="Home"><span data-icon="house"></span></a>
+      <a class="icon-button" href="{% url 'notifications:index' %}" aria-label="Notifications, {{ unread_notifications }} unread" title="Notifications"><span data-icon="bell"></span>{% if unread_notifications %}<b class="count">{{ unread_notifications }}</b>{% endif %}</a>
+      <button class="icon-button" type="button" data-theme-toggle aria-label="Toggle theme" title="Toggle theme"><span data-icon="sun"></span></button>
+      <details class="profile-menu"><summary aria-label="Profile menu">{{ user.display_name|first|upper }}</summary><div><strong>{{ user.display_name }}</strong><a href="{% url 'accounts:profile' %}">Profile</a><a href="{% url 'accounts:settings' %}">Settings</a><form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button>Logout</button></form></div></details>
+    </div>
+  </header>
+  <aside class="sidebar" id="workspace-sidebar">
+    <nav aria-label="Workspace navigation">
+      {% for group, links in workspace_links %}
+      <section><h2>{{ group }}</h2>
+        {% for href, label, icon in links %}<a href="{{ href }}" data-nav-link {% if request.path == href %}aria-current="page"{% endif %}><span data-icon="{{ icon }}" aria-hidden="true"></span>{{ label }}</a>{% endfor %}
+      </section>
+      {% endfor %}
+      <section><h2>Account</h2>
+        <a href="{% url 'accounts:profile' %}" data-nav-link><span data-icon="user-round"></span>Profile</a>
+        <a href="{% url 'accounts:settings' %}" data-nav-link><span data-icon="settings"></span>Settings</a>
+        <form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button><span data-icon="log-out"></span>Logout</button></form>
+      </section>
+    </nav>
+  </aside>
+  <button type="button" class="sidebar-shade" data-sidebar-close aria-label="Close sidebar" hidden></button>
+  <main id="main" class="workspace-main">{% block content %}{% endblock %}</main>
+  <script type="module" src="{% static 'bundles/data.js' %}"></script>
+  <script type="module" src="{% static 'bundles/visualizations.js' %}"></script>
+  <dialog class="search-dialog panel" data-search-dialog><div class="dialog-top"><h2>Search workspace</h2><form method="dialog"><button class="icon-button" aria-label="Close search"><span data-icon="x"></span></button></form></div><input type="search" data-nav-filter aria-label="Find a page" placeholder="Find a page…" autocomplete="off"><div class="search-results" data-nav-results></div></dialog>
+</div>
+{% endblock %}

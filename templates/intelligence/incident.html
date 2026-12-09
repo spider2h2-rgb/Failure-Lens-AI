@@ -1,0 +1,23 @@
+{% extends 'base_user.html' %}
+{% block content %}
+  {% include 'partials/workspace_heading.html' with detail=incident.device.label %}
+  {% if investigation %}<section class="panel"><div class="panel-heading"><h2>Agent evidence</h2><span class="pill">{{ investigation.status }}</span></div>
+    <p>{{ investigation.objective }}</p><p>{{ investigation.report.conclusion }}</p><p class="muted">{{ investigation.report.confidence }}</p><p>{{ investigation.report.recommendation }}</p>
+    {% if investigation.report.prediction %}<dl class="details-list">{% for key, value in investigation.report.prediction.items %}<div><dt>{{ key }}</dt><dd>{{ value|default_if_none:"Unavailable" }}</dd></div>{% endfor %}</dl>{% endif %}
+    {% if investigation.report.provider %}<p>{{ investigation.report.provider }}{% if investigation.report.optional_summary %} · {{ investigation.report.optional_summary }}{% endif %}</p>{% endif %}
+    {% if investigation.report.activities %}
+      <div class="agent-hub mt-3" data-agent-graph="agent-graph-data">
+        <div class="agent-hub-center">AI Investigation Agent ({{ investigation.status }})</div>
+        <div class="agent-tool-nodes" data-agent-tool-nodes></div>
+        <div data-agent-tool-detail class="muted">Click an executed tool above to inspect its sanitized evidence output.</div>
+        {{ investigation.report|json_script:"agent-graph-data" }}
+      </div>
+    {% endif %}
+    {% for item in investigation.report.activities %}<article class="record-row"><code>{{ item.tool }}</code><span>{{ item.status }} · {{ item.duration_ms }} ms</span></article>{% endfor %}
+    {% for tool, evidence in investigation.report.evidence.items %}{% if evidence %}<details class="message-item"><summary>{{ tool }}</summary>
+      {% for key, value in evidence.items %}<div class="record-row"><span>{{ key }}</span><span>{{ value }}</span></div>{% endfor %}
+    </details>{% endif %}{% endfor %}
+    <a class="button secondary" href="{% url 'dashboard:action_approvals' %}">Review suggested actions</a>
+  </section>{% else %}<section class="panel"><p class="empty">The investigation is unavailable for this incident.</p></section>{% endif %}
+  <section class="panel narrow"><h2>Independent incident review</h2><form class="form-stack" method="post" action="{% url 'dashboard:incident_review' incident.pk %}">{% csrf_token %}{% include 'partials/form.html' %}<button class="button primary">Save review</button></form></section>
+{% endblock %}

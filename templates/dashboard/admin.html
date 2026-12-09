@@ -1,0 +1,18 @@
+{% extends 'base_admin.html' %}
+{% block content %}
+  {% include 'partials/workspace_heading.html' with detail="Manage platform access and review workspace activity." %}
+  {% include 'dashboard/stats.html' %}
+  <div class="dashboard-grid">
+    <section class="panel"><h2>Platform analytics</h2><p class="muted">Current database counts.</p>{% include 'dashboard/chart.html' %}</section>
+    <section class="panel"><h2>Manage the platform</h2><div class="link-stack">
+      <a href="{% url 'dashboard:users' %}"><span data-icon="users"></span>User management</a>
+      <a href="{% url 'dashboard:public_datasets' %}"><span data-icon="database"></span>Dataset management</a>
+      <a href="{% url 'dashboard:admin_ml' %}"><span data-icon="chart-no-axes-combined"></span>ML &amp; DL training</a>
+      <a href="{% url 'dashboard:admin_models' %}"><span data-icon="boxes"></span>Model registry</a>
+      <a href="{% url 'dashboard:admin_pipeline' %}"><span data-icon="activity"></span>Live intelligence pipeline</a>
+      <a href="{% url 'dashboard:admin_logs' %}"><span data-icon="scroll-text"></span>System logs</a>
+      <a href="{% url 'dashboard:contacts' %}"><span data-icon="mail"></span>Contact messages</a>
+      <a href="{% url 'dashboard:audit' %}"><span data-icon="lock-keyhole"></span>Security and audit</a>
+    </div></section>
+  </div>
+{% endblock %}

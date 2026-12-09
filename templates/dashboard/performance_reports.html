@@ -1,0 +1,48 @@
+{% extends 'base_user.html' %}
+{% block content %}
+  {% url 'pipeline_export_api' as export_url %}
+  {% include 'partials/workspace_heading.html' with detail="Review real telemetry volume, prediction quality, latency, and verified incident outcomes." action_url=export_url action_label="Export Pipeline JSON" %}
+  <div class="stat-grid">
+    <article class="stat"><span class="tile-icon" data-icon="chart-no-axes-combined"></span><p>Total predictions</p><strong>{{ total_predictions }}</strong></article>
+    <article class="stat"><span class="tile-icon" data-icon="gauge"></span><p>Avg inference time</p><strong>{% if latency.avg_infer is not None %}{{ latency.avg_infer|floatformat:2 }} ms{% else %}—{% endif %}</strong></article>
+    <article class="stat"><span class="tile-icon" data-icon="activity"></span><p>Avg end-to-end</p><strong>{% if latency.avg_e2e is not None %}{{ latency.avg_e2e|floatformat:1 }} ms{% else %}—{% endif %}</strong></article>
+    <article class="stat"><span class="tile-icon" data-icon="flag"></span><p>Incidents (verified)</p><strong>{{ total_incidents }} ({{ verified_incidents }})</strong></article>
+  </div>
+  <div class="dashboard-grid">
+    <section class="panel"><h2>Device telemetry summary</h2>
+      {% for item in device_rows %}
+        <div class="record-row">
+          <div><strong>{{ item.device.label }}</strong><p class="muted">{{ item.readings }} samples · {{ item.predictions }} predictions</p></div>
+          <span class="pill">{{ item.incidents }} incidents</span>
+        </div>
+      {% empty %}<p class="empty">No registered devices yet.</p>{% endfor %}
+    </section>
+    <section class="panel"><h2>Predictions by adaptive state</h2>
+      {% for row in state_counts %}
+        <div class="record-row"><span>{{ row.state }}</span><strong>{{ row.total }}</strong></div>
+      {% empty %}<p class="empty">No predictions recorded yet.</p>{% endfor %}
+    </section>
+  </div>
+  <div class="dashboard-grid">
+    <section class="panel"><h2>Reviewed live model quality</h2>
+      {% for item in quality %}
+        <article class="record-row">
+          <div><strong>{{ item.device.label }} · {{ item.model.display_name }}</strong>
+            <p class="muted">{{ item.count }} reviewed · Precision {{ item.precision|floatformat:3|default:"Unavailable" }} · Recall {{ item.recall|floatformat:3|default:"Unavailable" }}</p>
+          </div>
+          <span class="pill">{{ item.status }}</span>
+        </article>
+      {% empty %}<p class="empty">Review predictive window outcomes on Failure Predictions to compare live precision and recall.</p>{% endfor %}
+    </section>
+    <section class="panel"><h2>Root-cause &amp; action outcomes</h2>
+      <p class="muted">Agent root-cause evaluations: {{ comparable_causes }} comparable cases · {{ matched_causes }} matched independently verified cause.</p>
+      {% for row in action_counts %}
+        <div class="record-row"><span>Action status: {{ row.status }}</span><strong>{{ row.total }}</strong></div>
+      {% empty %}<p class="empty">No corrective actions recorded yet.</p>{% endfor %}
+      <div class="flex flex-wrap gap-2 mt-3">
+        <a class="button secondary small" href="{% url 'dashboard:intelligence_predictions' %}">Failure Predictions</a>
+        <a class="button secondary small" href="{% url 'dashboard:intelligence_incidents' %}">Incident History</a>
+      </div>
+    </section>
+  </div>
+{% endblock %}

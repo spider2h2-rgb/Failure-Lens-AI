@@ -1,0 +1,28 @@
+<section class="explorer" data-explorer aria-label="Architecture demonstration">
+  <div class="explorer-top">
+    <span class="explorer-title"><span data-icon="network" aria-hidden="true"></span> Architecture explorer</span>
+    <div class="segmented" aria-label="View mode"><button type="button" data-view="2d" aria-pressed="true">2D</button><button type="button" data-view="3d" aria-pressed="false">3D</button></div>
+  </div>
+  <div class="explorer-stage" data-stage>
+    <div class="diagram" data-diagram>
+      {% for key, label, description, icon in components %}
+        <button type="button" class="diagram-node node-{{ key }}" data-node="{{ key }}" data-label="{{ label }}" data-description="{{ description }}" aria-pressed="{% if forloop.first %}true{% else %}false{% endif %}">
+          <span class="node-icon" data-icon="{{ icon }}" aria-hidden="true"></span><span>{{ label }}</span>
+        </button>
+      {% endfor %}
+      <span class="diagram-wire row-one"></span><span class="diagram-wire row-two"></span><span class="diagram-wire bridge"></span>
+    </div>
+    <div class="canvas-slot" data-canvas hidden></div>
+    <div class="canvas-tools" data-canvas-tools hidden>
+      <button class="icon-button" type="button" data-camera="left" aria-label="Rotate left"><span data-icon="rotate-ccw"></span></button>
+      <button class="icon-button" type="button" data-camera="right" aria-label="Rotate right"><span data-icon="rotate-cw"></span></button>
+      <button class="icon-button" type="button" data-camera="in" aria-label="Zoom in"><span data-icon="zoom-in"></span></button>
+      <button class="icon-button" type="button" data-camera="out" aria-label="Zoom out"><span data-icon="zoom-out"></span></button>
+    </div>
+  </div>
+  <div class="explorer-bottom">
+    <div aria-live="polite"><strong data-component-label>Laptop</strong><p data-component-description>The monitored device is the source of system samples.</p></div>
+    <span class="demo-caption">Educational demo</span>
+  </div>
+  <p class="explorer-status" data-explorer-status role="status" hidden></p>
+</section>

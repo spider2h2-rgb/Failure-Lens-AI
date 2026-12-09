@@ -1,0 +1,25 @@
+{% extends 'base_auth.html' %}
+{% block title %}Login | FailureLens AI{% endblock %}
+{% block content %}
+  <h1>Sign in</h1><p class="muted">Enter your credentials to open your workspace.</p>
+  <form method="post" class="form-stack">{% csrf_token %}
+    {% include 'partials/form.html' %}
+    <a class="text-link" href="{% url 'accounts:password_reset' %}">Forgot password?</a>
+    <button class="button primary">Login</button>
+  </form>
+  <p class="auth-note">New to FailureLens AI? <a class="text-link" href="{% url 'accounts:register' %}">Register</a></p>
+  {% if demos %}
+  <section class="demos"><h2>Local demo accounts</h2>{{ demo_errors }}
+    {% for role, account in demos.items %}
+    <article class="demo-card">
+      <h3>{{ role.label }}</h3>
+      <dl><div><dt>Email</dt><dd>{{ account.1 }}</dd></div><div><dt>Password</dt><dd>{{ account.2 }}</dd></div></dl>
+      <div class="flex flex-wrap gap-2">
+        <button class="button secondary small" type="button" data-copy-email="{{ account.1 }}" data-copy-password="{{ account.2 }}">Copy credentials</button>
+        <form method="post">{% csrf_token %}<button class="button secondary small" name="demo" value="{{ role }}">Login as {{ role.label }}</button></form>
+      </div>
+    </article>
+    {% endfor %}
+  </section>
+  {% endif %}
+{% endblock %}

@@ -1,0 +1,12 @@
+<div class="form-field {% if field.widget_type == 'checkbox' %}check-field{% endif %}">
+  {% if field.widget_type == 'checkbox' %}
+    <label for="{{ field.id_for_label }}">{{ field }} {{ field.label }}</label>
+  {% else %}
+    {{ field.label_tag }}
+    {% if field.widget_type == 'password' %}
+      <div class="password-field">{{ field }}<button class="icon-button" type="button" data-password-toggle aria-label="Show password" aria-pressed="false"><span data-icon="eye"></span></button></div>
+    {% else %}{{ field }}{% endif %}
+  {% endif %}
+  {% if field.help_text %}<div class="field-help" id="{{ field.auto_id }}_helptext">{{ field.help_text|safe }}</div>{% endif %}
+  {{ field.errors }}
+</div>

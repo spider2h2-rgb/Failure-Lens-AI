@@ -1,0 +1,11 @@
+{% extends 'base_user.html' %}
+{% block content %}
+  {% include 'partials/workspace_heading.html' with detail="Save labeled time windows from your device's genuine telemetry." %}
+  <div class="dashboard-grid">
+    <section class="panel"><h2>Start a recording</h2><p class="muted">Start the installed collector before recording a workload.</p><form class="form-stack" method="post">{% csrf_token %}{% include 'partials/form.html' %}<button class="button primary">Start recording</button></form></section>
+    <section class="panel"><h2>Your sessions</h2><div class="record-list">
+      {% for item in page_obj %}<article class="record-row"><div><a class="text-link" href="{% url 'dashboard:capture' item.pk %}">{{ item.name }}</a><div class="muted">{{ item.device.label }} · {{ item.created_at|date:"j M Y, H:i" }}</div></div><span class="pill">{{ item.get_state_display }}</span></article>
+      {% empty %}<p class="empty">No recording sessions yet.</p>{% endfor %}
+    </div>{% include 'partials/pagination.html' %}</section>
+  </div>
+{% endblock %}

@@ -1,0 +1,8 @@
+{% extends 'base_admin.html' %}
+{% block content %}
+  {% include 'partials/workspace_heading.html' with detail="Messages submitted through the public contact form." %}
+  <div class="record-list panel">
+    {% for entry in page_obj %}<details class="message-item"><summary><strong>{{ entry.subject }}</strong><span>{{ entry.name }} · {{ entry.created_at|date:'j M Y, H:i' }}</span></summary><p class="muted">{{ entry.email }}</p><div class="message-body">{{ entry.message|linebreaksbr }}</div></details>{% empty %}<p class="empty">No contact messages have been submitted.</p>{% endfor %}
+    {% include 'partials/pagination.html' %}
+  </div>
+{% endblock %}

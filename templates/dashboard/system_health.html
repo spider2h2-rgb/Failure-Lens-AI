@@ -1,0 +1,45 @@
+{% extends 'base_user.html' %}
+{% block content %}
+  {% url 'dashboard:connect_device' as connect_url %}
+  {% include 'partials/workspace_heading.html' with detail="Review device connectivity, hardware telemetry, deployed models, and adaptive health status." action_url=connect_url action_label="Connect Device" %}
+  {% if cards %}
+    <div class="dashboard-grid">
+      {% for card in cards %}
+        <section class="panel">
+          <div class="panel-heading">
+            <h2><a class="text-link" href="{% url 'dashboard:device' card.device.pk %}">{{ card.device.label }}</a></h2>
+            <span class="pill {% if card.snapshot.status == 'Online' %}available{% endif %}">{{ card.snapshot.status }}</span>
+          </div>
+          <p class="muted">{{ card.device.platform }} · Last seen {{ card.snapshot.last_seen|default:"Never" }}</p>
+          <div class="signal-grid">
+            <div><strong>CPU</strong><span>{% if card.snapshot.metrics.cpu_pct is not None %}{{ card.snapshot.metrics.cpu_pct|floatformat:"-2" }}%{% else %}Unavailable{% endif %}</span></div>
+            <div><strong>RAM</strong><span>{% if card.snapshot.metrics.ram_pct is not None %}{{ card.snapshot.metrics.ram_pct|floatformat:"-2" }}%{% else %}Unavailable{% endif %}</span></div>
+            <div><strong>GPU</strong><span>{% if card.snapshot.metrics.gpu_pct is not None %}{{ card.snapshot.metrics.gpu_pct|floatformat:"-2" }}%{% else %}Unavailable{% endif %}</span></div>
+            <div><strong>CPU Temp</strong><span>{% if card.snapshot.metrics.cpu_temp_c is not None %}{{ card.snapshot.metrics.cpu_temp_c|floatformat:"-1" }} °C{% else %}Unavailable{% endif %}</span></div>
+            <div><strong>Disk Busy</strong><span>{% if card.snapshot.metrics.disk_busy_pct is not None %}{{ card.snapshot.metrics.disk_busy_pct|floatformat:"-1" }}%{% else %}Unavailable{% endif %}</span></div>
+            <div><strong>Swap Used</strong><span>{% if card.snapshot.metrics.swap_used_bytes is not None %}{{ card.snapshot.metrics.swap_used_bytes|filesizeformat }}{% else %}Unavailable{% endif %}</span></div>
+          </div>
+          <dl class="details-list">
+            <div><dt>Latest intelligence state</dt><dd>{% if card.prediction %}{{ card.prediction.state }} · {{ card.prediction.condition }}{% else %}No inference yet{% endif %}</dd></div>
+            <div><dt>ML model slot</dt><dd>{{ card.intelligence.ml_model.display_name|default:"Not deployed" }}</dd></div>
+            <div><dt>LSTM model slot</dt><dd>{{ card.intelligence.dl_model.display_name|default:"Not deployed" }}</dd></div>
+            <div><dt>Reviewed baselines</dt><dd>{{ card.baselines }}</dd></div>
+            <div><dt>Open incidents</dt><dd>{{ card.open_incidents }}</dd></div>
+          </dl>
+          <div class="flex flex-wrap gap-2 mt-3">
+            <a class="button secondary small" href="{% url 'dashboard:monitoring' %}?device={{ card.device.pk }}">Real-Time Monitoring</a>
+            <a class="button secondary small" href="{% url 'dashboard:intelligence_device' card.device.pk %}">Device Intelligence</a>
+            <a class="button secondary small" href="{% url 'dashboard:user_pipeline' %}?device={{ card.device.pk }}">Live Pipeline</a>
+          </div>
+        </section>
+      {% endfor %}
+    </div>
+  {% else %}
+    <section class="panel empty-state">
+      <span class="tile-icon" data-icon="heart-pulse" aria-hidden="true"></span>
+      <h2>No Devices Registered</h2>
+      <p>Enroll a workstation or server and start its collector to monitor live system health.</p>
+      <a class="button primary" href="{% url 'dashboard:connect_device' %}">Connect Device</a>
+    </section>
+  {% endif %}
+{% endblock %}

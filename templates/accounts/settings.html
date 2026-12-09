@@ -1,0 +1,10 @@
+{% extends 'base_workspace.html' %}
+{% block content %}
+  {% include 'partials/workspace_heading.html' with title="Settings" detail="Manage your appearance, notification preferences and browser sessions." %}
+  <div class="dashboard-grid">
+    <section class="panel"><h2>Preferences</h2><form method="post" class="form-stack" data-preferences>{% csrf_token %}{% include 'partials/form.html' %}<button class="button primary">Save preferences</button></form></section>
+    <section class="panel"><h2>Active sessions</h2><div class="record-list">
+      {% for session in sessions %}<article class="record-row"><div><strong>{{ session.browser }}</strong><div class="muted">Signed in {{ session.signed_in_at|date:'j M Y, H:i T' }}</div></div>{% if session.pk|stringformat:'s' == current_session %}<span class="pill available">Current</span>{% endif %}</article>{% empty %}<p class="empty">No tracked sessions.</p>{% endfor %}
+    </div></section>
+  </div>
+{% endblock %}

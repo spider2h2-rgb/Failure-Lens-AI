@@ -1,0 +1,8 @@
+{% extends 'base_admin.html' %}
+{% block content %}
+  {% include 'partials/workspace_heading.html' with detail="Inspect aggregate operational and model evaluation information." %}
+  <section class="panel"><h2>Overview</h2>
+    {% for group in groups %}<div class="record-row"><span>{{ group.severity }} {{ group.state }} {{ group.status }}</span><strong>{{ group.total }}</strong></div>{% empty %}<p class="empty">No records for this overview.</p>{% endfor %}
+    <div class="link-stack"><a href="{% url 'dashboard:admin_models' %}">Evaluated versions</a><a href="{% url 'dashboard:admin_comparison' %}">Model comparison</a></div>
+  </section>
+{% endblock %}

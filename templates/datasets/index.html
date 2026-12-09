@@ -1,0 +1,13 @@
+{% extends 'base_workspace.html' %}
+{% block content %}
+  {% url 'dashboard:dataset_import' as import_url %}
+  {% include 'partials/workspace_heading.html' with detail="Browse source files and immutable dataset versions." action_url=import_url action_label="Import Dataset" %}
+  <section class="panel">
+    <form method="get" class="inline-form"><label for="dataset-search">Dataset name</label><input type="search" id="dataset-search" name="q" value="{{ q }}"><button class="button secondary small">Search</button></form>
+    <div class="record-list">
+      {% for item in page_obj %}<article class="record-row"><div><a class="text-link" href="{% url 'dashboard:dataset_detail' item.pk %}">{{ item.name }}</a><div class="muted">{{ item.created_at|date:"j M Y" }}{% if item.device %} · {{ item.device.label }}{% endif %}</div></div><span class="pill">{{ item.get_scope_display }}</span></article>
+      {% empty %}<p class="empty">No matching datasets.</p>{% endfor %}
+    </div>{% include 'partials/pagination.html' %}
+  </section>
+  {% if sources %}{% include 'datasets/sources.html' %}{% endif %}
+{% endblock %}

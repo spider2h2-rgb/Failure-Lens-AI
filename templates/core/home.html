@@ -1,0 +1,38 @@
+{% extends 'base_public.html' %}
+{% block title %}FailureLens AI | Predictive System Intelligence{% endblock %}
+{% block content %}
+<section class="hero">
+  <div class="container hero-grid">
+    <div class="hero-copy">
+      <p class="eyebrow"><span></span> Adaptive system intelligence</p>
+      <h1>Predict Failures<br> Before They <em>Happen.</em></h1>
+      <p class="hero-description">An intelligent system monitoring platform powered by Machine Learning, Deep Learning and Agentic AI.</p>
+      <div class="flex flex-wrap gap-3">
+        <a class="button primary" href="{% if user.is_authenticated %}{% url 'dashboard:home' %}{% else %}{% url 'accounts:register' %}{% endif %}">Get Started</a>
+        <a class="button secondary" href="{% url 'core:architecture' %}">Explore Architecture</a>
+      </div>
+      <a class="hero-link" href="{% url 'core:how' %}"><span data-icon="circle-play" aria-hidden="true"></span> How It Works</a>
+    </div>
+    {% include 'partials/explorer.html' %}
+  </div>
+</section>
+<div class="technology-rail"><div class="container"><span>Built with</span><strong>Django</strong><strong>Channels</strong><strong>Three.js</strong><strong>ECharts</strong><strong>Tailwind CSS</strong><strong>SQLite / PostgreSQL</strong></div></div>
+<section class="section container" id="features">
+  <div class="section-heading"><p class="eyebrow">Platform capabilities</p><h2>From signals to decisions.</h2><p>Explore the workspace today and see what each intelligence module is designed to do.</p></div>
+  {% include 'partials/features.html' %}
+</section>
+<section class="section section-alt"><div class="container story-grid">
+  <div><p class="eyebrow">Why FailureLens</p><h2>Connect the evidence behind a failure.</h2><p>Individual thresholds surface symptoms. Investigators still need to trace how device conditions, anomalies and earlier changes fit together.</p><a class="button secondary" href="{% url 'core:how' %}">See How It Works</a></div>
+  <div class="comparison"><h3>Traditional monitoring and the proposed architecture</h3>
+    <div><span>Traditional monitoring</span><p>Threshold alerts, separate dashboards and manual evidence gathering.</p></div>
+    <div><span>FailureLens AI</span><p>Device context, prepared signals, versioned predictions and evidence available for human review.</p></div>
+  </div>
+</div></section>
+<section class="section container">
+  <div class="section-heading"><p class="eyebrow">Security and privacy</p><h2>Access follows ownership.</h2><p>Each workspace scopes device records and notifications to their owner. Authentication and account access changes are logged.</p><a class="button secondary" href="{% url 'core:privacy' %}">Read the Privacy Policy</a></div>
+</section>
+<section class="section section-alt"><div class="container story-grid">
+  <div><p class="eyebrow">Help</p><h2>Frequently asked questions.</h2><p>Have a question about local setup or device registration?</p><a class="button primary" href="{% url 'core:contact' %}">Contact Us</a></div>
+  <div class="faq">{% for question, answer in faq %}<details><summary>{{ question }}</summary><p>{{ answer }}</p></details>{% endfor %}</div>
+</div></section>
+{% endblock %}

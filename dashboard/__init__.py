@@ -1,0 +1,2 @@
+"""FailureLens dashboard application."""
+

@@ -1,0 +1,72 @@
+name: CI — Golden Pipeline & Build
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  django-golden-ci:
+    name: Django & Golden 3-Fixture Pipeline
+    runs-on: ubuntu-latest
+    env:
+      APP_ENV: local
+      DJANGO_DEBUG: "true"
+      DJANGO_ALLOWED_HOSTS: "localhost,127.0.0.1,testserver"
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Install core backend dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Django system and migration checks
+        run: |
+          python manage.py check
+          python manage.py makemigrations --check --dry-run
+          python manage.py migrate --noinput
+
+      - name: Run locked 3-fixture golden pipeline tests
+        run: python manage.py test tests.test_golden_pipeline --verbosity=2
+
+      - name: Run full Django test suite
+        run: python manage.py test --verbosity=2
+
+      - name: Run local staging smoke check
+        run: python -m scripts.staging_smoke_check --local
+
+  frontend-build-ci:
+    name: Frontend Tailwind & Three.js Bundle Build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install npm dependencies and build bundles
+        run: |
+          npm ci
+          npm run build
+          test -f static/bundles/pipeline.js
+          test -f static/bundles/pipeline_3d.js
+          test -f static/bundles/visualizations.js
+          test -f static/css/tailwind.css

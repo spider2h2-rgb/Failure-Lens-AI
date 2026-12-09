@@ -1,0 +1,10 @@
+{% extends 'base_workspace.html' %}
+{% block content %}
+  {% include 'partials/workspace_heading.html' with detail=job.dataset_version.dataset.name %}
+  <section class="panel narrow" {% if job.state == 'queued' or job.state == 'running' %}data-training-status="{% url 'dashboard:training_status' job.pk %}"{% endif %}><h2>{{ job.get_algorithm_display }}</h2>
+    <p aria-live="polite" data-training-stage>{{ job.stage }} · {{ job.progress }}%</p><progress max="100" value="{{ job.progress }}" aria-label="Training progress">{{ job.progress }}%</progress>
+    {% if job.error %}<p class="errorlist">{{ job.error }}</p>{% endif %}
+    <dl class="details-list"><div><dt>Dataset version</dt><dd>{{ job.dataset_version.version }}</dd></div><div><dt>Task</dt><dd>{{ job.task }}</dd></div><div><dt>Started</dt><dd>{{ job.started_at|default:"Queued" }}</dd></div><div><dt>Finished</dt><dd>{{ job.finished_at|default:"Pending" }}</dd></div></dl>
+    {% if job.state == "completed" %}<a class="button primary" href="{% url 'dashboard:model_detail' job.model_version.pk %}">Review evaluation</a>{% else %}<a class="button secondary" href="{% url 'dashboard:training_job' job.pk %}">Refresh status</a>{% endif %}
+  </section>
+{% endblock %}

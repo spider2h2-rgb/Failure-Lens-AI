@@ -1,0 +1,19 @@
+<section class="panel" {% if selected_device %}data-monitoring data-snapshot-url="{% url 'device_snapshot' selected_device.pk %}" data-socket-url="/ws/monitoring/{{ selected_device.pk }}/"{% endif %}>
+  <div class="panel-heading"><h2>Device telemetry</h2>{% if selected_device %}<span class="pill" data-monitor-status>{{ snapshot.status }}</span>{% endif %}</div>
+  {% if selected_device %}
+    <p class="muted" aria-live="polite" data-monitor-notice>{% if snapshot.stale %}Waiting for a fresh sample.{% else %}Collector samples are current.{% endif %}</p>
+    <div class="record-row"><span>Last heartbeat <time data-last-seen>{{ snapshot.last_seen|default:"—" }}</time></span><span>Last sample <time data-last-sample>{{ snapshot.observed_at|default:"—" }}</time></span></div>
+    <div class="signal-grid">
+      {% for key, name, unit, value in metric_rows %}<div><strong>{{ name }}</strong><span data-metric="{{ key }}" data-unit="{{ unit }}">{% if value is not None %}{{ value|floatformat:"-2" }} {{ unit }}{% else %}Unavailable{% endif %}</span></div>{% endfor %}
+    </div>
+    {% if show_processes %}
+    <div class="monitor-section"><h3>Observed processes</h3><p class="muted" data-process-status>Process summaries require the collector's opt-in process flag.</p>
+      <div class="table-scroll"><table class="data-table"><thead><tr><th scope="col">Name</th><th scope="col">PID</th><th scope="col">CPU %</th><th scope="col">RAM</th><th scope="col">VRAM</th><th scope="col">Created</th><th scope="col">Status</th></tr></thead><tbody data-process-rows></tbody></table></div>
+    </div>
+    {% endif %}
+    <div class="monitor-section" data-hardware-details hidden><h3>Hardware detail</h3><p class="muted" data-cpu-cores></p><ul class="data-bullets" data-gpu-list></ul></div>
+    {{ snapshot|json_script:"device-snapshot" }}
+  {% else %}
+    <p class="muted">Register a device and start its collector to see measurements here.</p><a class="button secondary mt-3" href="{% url 'dashboard:connect_device' %}">Connect Device</a>
+  {% endif %}
+</section>

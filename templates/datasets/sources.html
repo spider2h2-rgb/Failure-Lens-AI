@@ -1,0 +1,1 @@
+<section class="panel"><h2>Research sources</h2><div class="record-list">{% for item in sources %}<article class="record-row"><div><a class="text-link" href="{{ item.url }}" rel="noreferrer">{{ item.name }}</a><p>{{ item.summary }}</p></div>{% if item.license %}<span class="pill">{{ item.license }}</span>{% endif %}</article>{% endfor %}</div></section>

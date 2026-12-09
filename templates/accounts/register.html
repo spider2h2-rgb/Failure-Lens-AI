@@ -1,0 +1,15 @@
+{% extends 'base_auth.html' %}
+{% block title %}Register | FailureLens AI{% endblock %}
+{% block content %}
+  <h1>Create an account</h1><p class="muted">Set up your FailureLens AI user workspace.</p>
+  <form method="post" class="form-stack">{% csrf_token %}
+    {{ form.non_field_errors }}
+    {% for field in form.visible_fields %}
+      {% include 'partials/field.html' with field=field %}
+      {% if field.name == 'password1' %}<div class="password-strength" data-strength hidden><meter min="0" max="4" value="0" aria-label="Password strength"></meter><span aria-live="polite">Password strength</span></div>{% endif %}
+    {% endfor %}
+    <div class="field-help"><a class="text-link" href="{% url 'core:terms' %}">Read the Terms of Use</a></div>
+    <button class="button primary">Register</button>
+  </form>
+  <p class="auth-note">Already have an account? <a class="text-link" href="{% url 'accounts:login' %}">Sign in</a></p>
+{% endblock %}

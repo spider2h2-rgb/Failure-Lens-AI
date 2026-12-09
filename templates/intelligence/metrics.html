@@ -1,0 +1,1 @@
+<dl class="details-list">{% for key, value in metrics.items %}<div><dt>{{ key }}</dt><dd>{{ value|default_if_none:"Unavailable" }}</dd></div>{% endfor %}</dl>

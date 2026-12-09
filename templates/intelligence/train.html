@@ -1,0 +1,14 @@
+{% extends 'base_workspace.html' %}
+{% block content %}
+  {% include 'partials/workspace_heading.html' with detail="Train on independently labelled and chronologically separated recordings." %}
+  <div class="dashboard-grid">
+    <section class="panel"><h2>Training configuration</h2>
+      <p class="muted">Choose a source version with a verified label column and at least three independent recording sessions.</p>
+      <form class="form-stack" method="post">{% csrf_token %}{% include 'partials/form.html' %}<button class="button primary">Queue training</button></form>
+    </section>
+    <section class="panel"><h2>Recent runs</h2><div class="record-list">
+      {% for job in jobs %}<article class="record-row"><div><a class="text-link" href="{% url 'dashboard:training_job' job.pk %}">{{ job.get_algorithm_display }} · {{ job.dataset_version.dataset.name }}</a><p class="muted">{{ job.stage }}</p></div><span class="pill">{{ job.get_state_display }} · {{ job.progress }}%</span></article>
+      {% empty %}<p class="empty">No training runs in this workspace.</p>{% endfor %}
+    </div></section>
+  </div>
+{% endblock %}

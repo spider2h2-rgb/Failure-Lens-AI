@@ -1,0 +1,8 @@
+{% extends 'base_workspace.html' %}
+{% block content %}
+  {% include 'partials/workspace_heading.html' with detail="Compare alert policies on matched, independently labelled held-out windows." %}
+  <section class="panel"><p>{{ result.windows }} windows · {{ result.candidate_investigations }} investigation candidates</p>
+    <p class="muted">Investigation routing preserves the adaptive alerts. Root-cause accuracy is evaluated separately from verified incident reviews.</p>
+    {% for name, metrics, dl in result.rows %}<details class="message-item"><summary>{{ name }} · {{ dl }} LSTM activations</summary>{% include 'intelligence/metrics.html' %}</details>{% endfor %}
+  </section>
+{% endblock %}

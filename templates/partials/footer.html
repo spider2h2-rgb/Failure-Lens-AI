@@ -1,0 +1,9 @@
+<footer class="footer">
+  <div class="container footer-grid">
+    <div>{% include 'partials/brand.html' %}<p>Adaptive predictive system intelligence and agentic investigation.</p></div>
+    <div><h2>Explore</h2><a href="{% url 'core:features' %}">Features</a><a href="{% url 'core:architecture' %}">Architecture</a><a href="{% url 'core:documentation' %}">Documentation</a></div>
+    <div><h2>Resources</h2><a href="{% url 'core:privacy' %}">Privacy Policy</a><a href="{% url 'core:terms' %}">Terms of Use</a>{% if github_url %}<a href="{{ github_url }}">GitHub</a>{% endif %}</div>
+    <div><h2>Contact</h2><a href="{% url 'core:contact' %}">Contact Us</a><a href="mailto:{{ contact_email }}">{{ contact_email }}</a></div>
+  </div>
+  <div class="container footer-bottom">© {% now 'Y' %} FailureLens AI</div>
+</footer>

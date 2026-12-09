@@ -1,0 +1,9 @@
+{% extends 'base_admin.html' %}
+{% block content %}
+  {% include 'partials/workspace_heading.html' with detail="Review account access and authentication events." %}
+  <section class="panel">
+    <div class="record-list">
+      {% for entry in page_obj %}<article class="record-row"><div><strong>{{ entry.event }}</strong><div class="muted">{{ entry.actor.username|default:'Anonymous' }} · {{ entry.created_at|date:'j M Y, H:i:s T' }}</div><code>{{ entry.request_id }}</code></div><span class="pill">{{ entry.status }}</span></article>{% empty %}<p class="empty">No security events are recorded.</p>{% endfor %}
+    </div>{% include 'partials/pagination.html' %}
+  </section>
+{% endblock %}

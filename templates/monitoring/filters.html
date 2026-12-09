@@ -1,0 +1,10 @@
+{% if owned_devices %}
+<form method="get" class="panel filters">
+  <label>Device<select name="device">{% for item in owned_devices %}<option value="{{ item.pk }}" {% if item.pk == selected_device.pk %}selected{% endif %}>{{ item.label }}</option>{% endfor %}</select></label>
+  {% if with_history %}
+  <label>Metric<select name="metric">{% for key, name in metric_options %}<option value="{{ key }}" {% if key == selected_metric %}selected{% endif %}>{{ name }}</option>{% endfor %}</select></label>
+  <label>Time range<select name="range">{% for key in ranges %}<option value="{{ key }}" {% if key == selected_range %}selected{% endif %}>{{ key }}</option>{% endfor %}</select></label>
+  {% endif %}
+  <button class="button primary">Apply</button>
+</form>
+{% endif %}

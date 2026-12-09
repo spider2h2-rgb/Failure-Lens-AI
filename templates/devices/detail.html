@@ -1,0 +1,34 @@
+{% extends 'base_user.html' %}
+{% block content %}
+  {% include 'partials/workspace_heading.html' with detail="Manage the installed collector for this device." %}
+  {% if credential %}
+  <section class="panel narrow"><h2>Enrollment credential</h2><p class="muted">Copy this credential before leaving the page. Enter it at the collector's hidden credential prompt.</p>
+  <input type="text" readonly value="{{ credential }}" aria-label="One-time enrollment credential" autocomplete="off" spellcheck="false"></section>
+  {% endif %}
+  <div class="dashboard-grid">
+    <section class="panel"><h2>Device registration</h2><dl class="details-list">
+      <div><dt>Identifier</dt><dd><code>{{ device.pk }}</code></dd></div>
+      <div><dt>Type</dt><dd>{{ device.get_device_type_display }}</dd></div>
+      <div><dt>Operating system</dt><dd>{{ device.platform|default:'Unspecified' }}</dd></div>
+      <div><dt>Status</dt><dd><span class="pill">{{ device.connection_status }}</span></dd></div>
+      <div><dt>Last heartbeat</dt><dd>{{ device.last_seen_at|date:'j M Y, H:i:s T'|default:'Waiting for collector' }}</dd></div>
+    </dl><div class="link-stack"><a href="{% url 'dashboard:monitoring' %}?device={{ device.pk }}">Open live monitoring</a><a href="{% url 'dashboard:intelligence_device' device.pk %}">Intelligence settings</a></div></section>
+    <section class="panel"><h2>Install the collector</h2>
+      <p class="muted">Extract the ZIP and open PowerShell in the extracted folder. Run these commands on the device you want to monitor.</p>
+      <pre class="collector-command">python -m pip install -r collector/requirements.txt
+python -m collector run --url {{ collector_origin }} --device {{ device.pk }}</pre>
+      <a class="button secondary" href="{% url 'dashboard:collector_download' %}">Download collector</a>
+    </section>
+  </div>
+  <section class="panel"><h2>Collector settings</h2>
+    <form method="post" action="{% url 'dashboard:device_manage' device.pk 'interval' %}" class="inline-form">{% csrf_token %}
+      <label for="interval">Sampling interval (seconds)</label><input id="interval" type="number" name="interval_seconds" value="{{ device.interval_seconds }}" min="2" max="300" required>
+      <button class="button primary small">Save interval</button>
+    </form>
+    <div class="flex flex-wrap gap-2 mt-4">
+      <form method="post" action="{% url 'dashboard:device_manage' device.pk 'rotate' %}" data-confirm="Issue a new credential and invalidate the previous credential?">{% csrf_token %}<button class="button secondary small">Rotate credential</button></form>
+      <form method="post" action="{% url 'dashboard:device_manage' device.pk 'revoke' %}" data-confirm="Disconnect the collector and revoke this credential?">{% csrf_token %}<button class="button secondary small">Revoke credential</button></form>
+      <form method="post" action="{% url 'dashboard:device_manage' device.pk 'remove' %}" data-confirm="Remove this device and its unsaved telemetry? Saved dataset versions will remain.">{% csrf_token %}<button class="button secondary small">Remove device</button></form>
+    </div>
+  </section>
+{% endblock %}

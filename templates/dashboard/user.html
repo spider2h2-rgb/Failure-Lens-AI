@@ -1,0 +1,17 @@
+{% extends 'base_user.html' %}
+{% block content %}
+  {% url 'dashboard:connect_device' as connect_url %}
+  {% include 'partials/workspace_heading.html' with detail="Review device registrations, monitoring readiness and account activity." action_url=connect_url action_label="Connect Device" %}
+  <div class="stat-grid">
+    <article class="stat"><span class="tile-icon" data-icon="laptop"></span><p>Registered devices</p><strong>{{ devices }}</strong></article>
+    <article class="stat"><span class="tile-icon" data-icon="bell"></span><p>Unread notifications</p><strong>{{ notifications }}</strong></article>
+    <article class="stat"><span class="tile-icon" data-icon="heart-pulse"></span><p>Device connection</p><span class="pill" data-summary-status>{{ snapshot.status|default:"No device" }}</span></article>
+    <article class="stat"><span class="tile-icon" data-icon="chart-no-axes-combined"></span><p>Latest intelligence</p><span class="pill">{{ latest_prediction.state|default:"No evaluated model" }}</span></article>
+  </div>
+  {% include 'monitoring/filters.html' %}
+  {% include 'monitoring/live.html' %}
+  <div class="dashboard-grid">
+    <section class="panel"><h2>Adaptive intelligence</h2><p><span class="pill">{{ latest_prediction.state|default:"No inference yet" }}</span></p><p class="muted">{{ latest_prediction.condition|default:"Deploy a compatible evaluated model for your device." }}</p><a class="button secondary small mt-3" href="{% url 'dashboard:intelligence_predictions' %}">View predictions</a></section>
+    <section class="panel"><h2>Evidence investigations</h2><p class="muted">Review your incidents and the evidence gathered for each case.</p><a class="button secondary small mt-3" href="{% url 'dashboard:intelligence_incidents' %}">View incidents</a></section>
+  </div>
+{% endblock %}

@@ -1,0 +1,5 @@
+{% extends 'base_user.html' %}
+{% block content %}
+  {% include 'partials/workspace_heading.html' with detail="Register a device and use its enrollment credential to connect the installed collector." %}
+  <form method="post" class="panel form-stack narrow">{% csrf_token %}{% include 'partials/form.html' %}<button class="button primary">Register device</button></form>
+{% endblock %}

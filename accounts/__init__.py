@@ -1,0 +1,2 @@
+"""FailureLens accounts application."""
+

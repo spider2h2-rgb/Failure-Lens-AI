@@ -1,0 +1,67 @@
+{
+  "schema_version": 1,
+  "description": "Locked canonical telemetry fixtures for PR golden pipeline and model-release regression tests.",
+  "cases": {
+    "normal_reading": {
+      "description": "Healthy workstation telemetry with all primary CPU, memory, disk, temperature, and sampling lag metrics present.",
+      "metrics": {
+        "cpu_pct": 22.4,
+        "ram_pct": 48.5,
+        "ram_total_bytes": 17179869184,
+        "ram_available_bytes": 8847360000,
+        "cpu_temp_c": 54.0,
+        "disk_busy_pct": 12.0,
+        "sampling_ms": 14.2
+      },
+      "units": {
+        "cpu_pct": "%",
+        "ram_pct": "%",
+        "ram_total_bytes": "B",
+        "ram_available_bytes": "B",
+        "cpu_temp_c": "°C",
+        "disk_busy_pct": "%",
+        "sampling_ms": "ms"
+      }
+    },
+    "high_load_reading": {
+      "description": "Sustained high CPU and critical memory pressure telemetry (1.5% RAM available, active swap).",
+      "metrics": {
+        "cpu_pct": 94.5,
+        "ram_pct": 98.5,
+        "ram_total_bytes": 17179869184,
+        "ram_available_bytes": 257698037,
+        "swap_used_bytes": 3221225472,
+        "cpu_temp_c": 86.5,
+        "disk_busy_pct": 88.0,
+        "sampling_ms": 48.0
+      },
+      "units": {
+        "cpu_pct": "%",
+        "ram_pct": "%",
+        "ram_total_bytes": "B",
+        "ram_available_bytes": "B",
+        "swap_used_bytes": "B",
+        "cpu_temp_c": "°C",
+        "disk_busy_pct": "%",
+        "sampling_ms": "ms"
+      }
+    },
+    "missing_temperature": {
+      "description": "Workstation telemetry with unavailable temperature sensors (cpu_temp_c/hardware_temp_c/gpu_temp_c omitted, NEVER coerced to 0).",
+      "metrics": {
+        "cpu_pct": 31.2,
+        "ram_pct": 52.0,
+        "ram_total_bytes": 17179869184,
+        "ram_available_bytes": 8246337208,
+        "sampling_ms": 16.5
+      },
+      "units": {
+        "cpu_pct": "%",
+        "ram_pct": "%",
+        "ram_total_bytes": "B",
+        "ram_available_bytes": "B",
+        "sampling_ms": "ms"
+      }
+    }
+  }
+}

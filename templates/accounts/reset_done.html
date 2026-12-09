@@ -1,0 +1,3 @@
+{% extends 'base_auth.html' %}
+{% block title %}Check your inbox | FailureLens AI{% endblock %}
+{% block content %}<h1>Check your inbox</h1><p>If that address belongs to an eligible account, a password reset link will be sent.</p><a class="button secondary" href="{% url 'accounts:login' %}">Back to Login</a>{% endblock %}

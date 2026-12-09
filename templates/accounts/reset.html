@@ -1,0 +1,3 @@
+{% extends 'base_auth.html' %}
+{% block title %}Reset password | FailureLens AI{% endblock %}
+{% block content %}<h1>Reset password</h1><p class="muted">Enter the email address associated with your account.</p><form method="post" class="form-stack">{% csrf_token %}{% include 'partials/form.html' %}<button class="button primary">Send reset link</button></form><p class="auth-note"><a class="text-link" href="{% url 'accounts:login' %}">Back to Login</a></p>{% endblock %}

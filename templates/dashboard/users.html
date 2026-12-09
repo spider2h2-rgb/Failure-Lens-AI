@@ -1,0 +1,23 @@
+{% extends 'base_admin.html' %}
+{% block content %}
+  {% include 'partials/workspace_heading.html' with detail="Search accounts and manage workspace access." %}
+  <section class="panel">
+    <form method="get" class="filters">
+      <label>Search accounts<input type="search" name="q" value="{{ q }}" placeholder="Name, username or email"></label>
+      <label>Role<select name="role"><option value="">All roles</option><option value="admin" {% if role_filter == 'admin' %}selected{% endif %}>Admin</option><option value="user" {% if role_filter == 'user' %}selected{% endif %}>User</option></select></label>
+      <label>Status<select name="status"><option value="">All statuses</option><option value="active" {% if status_filter == 'active' %}selected{% endif %}>Active</option><option value="inactive" {% if status_filter == 'inactive' %}selected{% endif %}>Inactive</option></select></label>
+      <button class="button primary">Apply filters</button>
+    </form>
+    <div class="record-list">
+      {% for account in page_obj %}<article class="record-row">
+        <div><strong>{{ account.display_name }}</strong><div class="muted">{{ account.email }} · @{{ account.username }}</div></div>
+        <form method="post" action="{% url 'dashboard:account_access' account.pk %}" class="inline-form" data-confirm="Save this account’s role and status?">{% csrf_token %}
+          <select name="role" aria-label="Role for {{ account.username }}"><option value="admin" {% if account.is_platform_admin or account.role == 'admin' %}selected{% endif %}>Admin</option><option value="user" {% if account.role == 'user' %}selected{% endif %}>User</option></select>
+          <select name="is_active" aria-label="Status for {{ account.username }}"><option value="yes" {% if account.is_active %}selected{% endif %}>Active</option><option value="no" {% if not account.is_active %}selected{% endif %}>Inactive</option></select>
+          <button class="button secondary small">Save</button>
+        </form>
+      </article>{% empty %}<p class="empty">No accounts match these filters.</p>{% endfor %}
+    </div>
+    {% include 'partials/pagination.html' %}
+  </section>
+{% endblock %}

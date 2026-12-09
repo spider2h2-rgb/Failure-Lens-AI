@@ -1,0 +1,6 @@
+{% extends 'base_workspace.html' %}
+{% block content %}
+  {% include 'partials/workspace_heading.html' with detail="Upload a bounded dataset and document its source." %}
+  <form method="post" enctype="multipart/form-data" class="panel form-stack narrow">{% csrf_token %}{% include 'partials/form.html' %}<button class="button primary">Import</button></form>
+  {% if sources %}{% include 'datasets/sources.html' %}{% endif %}
+{% endblock %}
