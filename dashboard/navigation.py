@@ -30,6 +30,15 @@ ADMIN_SECTIONS = (
     )),
 )
 
+USER_MONITORING_SUBLINKS = (
+    ("monitoring", "Live Overview", "activity"),
+    ("cpu", "CPU", "cpu"),
+    ("memory", "Memory", "memory-stick"),
+    ("gpu", "GPU", "monitor"),
+    ("disk", "Disk", "hard-drive"),
+    ("network", "Network", "network"),
+)
+
 USER_SECTIONS = (
     ("Overview", (
         ("", "Dashboard", "layout-dashboard"), ("system-health", "System Health", "heart-pulse"),
@@ -52,7 +61,6 @@ USER_SECTIONS = (
     ("Operations", (
         ("recommendations", "Recommended Actions", "list-checks"), ("actions", "Action History", "history"),
         ("incidents", "Incident History", "flag"), ("reports", "Performance Reports", "chart-column"),
-        ("notifications", "Notifications", "bell"),
     )),
 )
 

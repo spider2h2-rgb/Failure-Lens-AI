@@ -1,17 +1,150 @@
 {% extends 'base_user.html' %}
 {% block content %}
-  {% url 'dashboard:connect_device' as connect_url %}
-  {% include 'partials/workspace_heading.html' with detail="Review device registrations, monitoring readiness and account activity." action_url=connect_url action_label="Connect Device" %}
-  <div class="stat-grid">
-    <article class="stat"><span class="tile-icon" data-icon="laptop"></span><p>Registered devices</p><strong>{{ devices }}</strong></article>
-    <article class="stat"><span class="tile-icon" data-icon="bell"></span><p>Unread notifications</p><strong>{{ notifications }}</strong></article>
-    <article class="stat"><span class="tile-icon" data-icon="heart-pulse"></span><p>Device connection</p><span class="pill" data-summary-status>{{ snapshot.status|default:"No device" }}</span></article>
-    <article class="stat"><span class="tile-icon" data-icon="chart-no-axes-combined"></span><p>Latest intelligence</p><span class="pill">{{ latest_prediction.state|default:"No evaluated model" }}</span></article>
+  {% if selected_device %}
+  <div class="ud-shell" data-monitoring data-snapshot-url="{% url 'device_snapshot' selected_device.pk %}" data-socket-url="/ws/monitoring/{{ selected_device.pk }}/">
+    <header class="ud-header panel">
+      <div class="ud-header-main">
+        <div class="ud-title-row">
+          <h1 class="ud-title">
+            <span data-device-name>{{ selected_device.label }}</span>
+            <span class="ud-dot" aria-hidden="true">&middot;</span>
+            <span class="ud-status" data-monitor-status data-summary-status data-status="{{ snapshot.status|lower }}">{{ snapshot.status }}</span>
+          </h1>
+          {% if owned_devices|length > 1 %}
+          <form method="get" class="ud-switcher" data-auto-submit>
+            <label class="sr-only" for="ud-device-select">Switch device</label>
+            <select id="ud-device-select" name="device" aria-label="Switch device" data-auto-submit-select>
+              {% for item in owned_devices %}<option value="{{ item.pk }}" {% if item.pk == selected_device.pk %}selected{% endif %}>{{ item.label }}</option>{% endfor %}
+            </select>
+            <noscript><button class="button secondary small">Switch</button></noscript>
+          </form>
+          {% elif owned_devices %}
+          <form method="get" class="ud-switcher" data-auto-submit>
+            <label class="sr-only" for="ud-device-select">Selected device</label>
+            <select id="ud-device-select" name="device" aria-label="Selected device" data-auto-submit-select>
+              {% for item in owned_devices %}<option value="{{ item.pk }}" selected>{{ item.label }}</option>{% endfor %}
+            </select>
+          </form>
+          {% endif %}
+        </div>
+        <div class="ud-meta">
+          <span data-last-seen-wrap {% if not snapshot.last_seen %}hidden{% endif %}>Last heartbeat <time data-last-seen>{{ snapshot.last_seen|default:"" }}</time></span>
+          <span data-last-sample-wrap {% if not snapshot.observed_at %}hidden{% endif %}>Last sample <time data-last-sample>{{ snapshot.observed_at|default:"" }}</time></span>
+          {% if not snapshot.last_seen and not snapshot.observed_at %}<span class="muted" data-waiting-heartbeat>Awaiting first collector heartbeat</span>{% endif %}
+        </div>
+      </div>
+      <div class="ud-header-actions">
+        <a class="button secondary small" href="{% url 'dashboard:device' selected_device.pk %}">Device setup</a>
+        <a class="button secondary small" href="{% url 'dashboard:connect_device' %}">Connect device</a>
+      </div>
+    </header>
+
+    <section class="panel ud-empty-telemetry" data-telemetry-empty {% if has_sample %}hidden{% endif %}>
+      <div class="ud-empty-copy">
+        <h2>No telemetry received yet</h2>
+        <p class="muted">No telemetry received yet. Start the collector on {{ selected_device.label }}.</p>
+      </div>
+      <a class="button primary small" href="{% url 'dashboard:device' selected_device.pk %}">Open connection steps</a>
+    </section>
+
+    <section class="ud-telemetry" data-telemetry-body {% if not has_sample %}hidden{% endif %}>
+      <div class="ud-section-head">
+        <div class="ud-section-title">
+          <h2>Telemetry</h2>
+          <span class="ud-badge {% if is_stale %}ud-badge--stale{% else %}ud-badge--live{% endif %}" data-telemetry-freshness>{% if is_stale %}Stale{% else %}Live{% endif %}</span>
+          <span class="ud-notice muted" aria-live="polite" data-monitor-notice>{% if is_stale %}Last recorded <time data-telemetry-time>{{ snapshot.observed_at|default:"" }}</time>{% else %}Collector samples are current.{% endif %}</span>
+        </div>
+        <a class="text-link ud-inline-link" href="{% url 'dashboard:monitoring' %}?device={{ selected_device.pk }}">Full monitoring</a>
+      </div>
+
+      <div class="ud-primary-grid">
+        {% for vital in primary_vitals %}
+        <article class="panel ud-vital">
+          <div class="ud-vital-top">
+            <a class="ud-vital-label" href="{{ vital.href }}">{{ vital.label }}</a>
+            <strong class="ud-vital-value{% if vital.value is None %} is-unavailable{% endif %}" data-metric="{{ vital.key }}" data-unit="{{ vital.unit }}">{% if vital.value is not None %}{{ vital.value|floatformat:"-2" }}{% if vital.unit == "%" %}%{% else %} {{ vital.unit }}{% endif %}{% else %}Unavailable{% endif %}</strong>
+          </div>
+          {% if vital.trend %}
+            {{ vital.trend|json_script:vital.script_id }}
+            <div class="ud-trend-chart" data-data-chart="{{ vital.script_id }}" data-chart-compact="true"></div>
+          {% elif vital.value is None %}
+            <p class="ud-vital-note muted">Sensor unavailable</p>
+          {% elif is_stale %}
+            <p class="ud-vital-note muted">Last recorded value</p>
+          {% else %}
+            <p class="ud-vital-note muted">Current reading only</p>
+          {% endif %}
+        </article>
+        {% endfor %}
+      </div>
+
+      <div class="ud-secondary-grid">
+        <article class="panel ud-detail-card">
+          <div class="ud-detail-head"><h3>GPU</h3><a class="text-link" href="/dashboard/user/gpu/?device={{ selected_device.pk }}">Details</a></div>
+          <dl class="ud-detail-list">
+            {% for item in gpu_metrics %}
+            <div>
+              <dt>{{ item.label }}</dt>
+              <dd class="{% if item.value is None %}is-unavailable{% endif %}" data-metric="{{ item.key }}" data-unit="{{ item.unit }}">{% if item.value is not None %}{{ item.value|floatformat:"-2" }} {{ item.unit }}{% else %}Unavailable{% endif %}</dd>
+            </div>
+            {% endfor %}
+          </dl>
+        </article>
+        <article class="panel ud-detail-card">
+          <div class="ud-detail-head"><h3>Disk &amp; network</h3><div class="ud-detail-links"><a class="text-link" href="/dashboard/user/disk/?device={{ selected_device.pk }}">Disk</a><a class="text-link" href="/dashboard/user/network/?device={{ selected_device.pk }}">Network</a></div></div>
+          <dl class="ud-detail-list">
+            {% for item in io_metrics %}
+            <div>
+              <dt>{{ item.label }}</dt>
+              <dd class="{% if item.value is None %}is-unavailable{% endif %}" data-metric="{{ item.key }}" data-unit="{{ item.unit }}">{% if item.value is not None %}{{ item.value|floatformat:"-2" }} {{ item.unit }}{% else %}Unavailable{% endif %}</dd>
+            </div>
+            {% endfor %}
+          </dl>
+        </article>
+        <article class="panel ud-detail-card">
+          <div class="ud-detail-head"><h3>Collector</h3><a class="text-link" href="/dashboard/user/processes/?device={{ selected_device.pk }}">Processes</a></div>
+          <dl class="ud-detail-list">
+            {% for item in collector_metrics %}
+            <div>
+              <dt>{{ item.label }}</dt>
+              <dd class="{% if item.value is None %}is-unavailable{% endif %}" data-metric="{{ item.key }}" data-unit="{{ item.unit }}">{% if item.value is not None %}{{ item.value|floatformat:"-2" }} {{ item.unit }}{% else %}Unavailable{% endif %}</dd>
+            </div>
+            {% endfor %}
+          </dl>
+        </article>
+      </div>
+
+      <div class="panel monitor-section" data-hardware-details hidden>
+        <h3>Hardware detail</h3>
+        <p class="muted" data-cpu-cores></p>
+        <ul class="data-bullets" data-gpu-list></ul>
+      </div>
+    </section>
+
+    {{ snapshot|json_script:"device-snapshot" }}
   </div>
-  {% include 'monitoring/filters.html' %}
-  {% include 'monitoring/live.html' %}
-  <div class="dashboard-grid">
-    <section class="panel"><h2>Adaptive intelligence</h2><p><span class="pill">{{ latest_prediction.state|default:"No inference yet" }}</span></p><p class="muted">{{ latest_prediction.condition|default:"Deploy a compatible evaluated model for your device." }}</p><a class="button secondary small mt-3" href="{% url 'dashboard:intelligence_predictions' %}">View predictions</a></section>
-    <section class="panel"><h2>Evidence investigations</h2><p class="muted">Review your incidents and the evidence gathered for each case.</p><a class="button secondary small mt-3" href="{% url 'dashboard:intelligence_incidents' %}">View incidents</a></section>
-  </div>
+  {% else %}
+  <section class="panel ud-no-devices">
+    <div class="ud-no-devices-copy">
+      <h1 class="ud-title">Monitoring workspace</h1>
+      <p class="muted">No device is registered yet. Connect a laptop or workstation to start collecting telemetry.</p>
+    </div>
+    <a class="button primary" href="{% url 'dashboard:connect_device' %}">Connect device</a>
+  </section>
+  {% endif %}
+
+  <section class="panel ud-readiness">
+    <div class="ud-readiness-main">
+      <div>
+        <h2>Model readiness</h2>
+        <p class="muted">{{ latest_prediction.condition|default:"Deploy a compatible evaluated model for your device to enable failure predictions." }}</p>
+      </div>
+      <span class="ud-badge {% if latest_prediction %}ud-badge--ready{% else %}ud-badge--muted{% endif %}">{{ latest_prediction.state|default:"No evaluated model" }}</span>
+    </div>
+    <div class="ud-readiness-links">
+      <a class="button secondary small" href="{% url 'dashboard:intelligence_predictions' %}">Predictions</a>
+      <a class="button secondary small" href="{% url 'dashboard:intelligence_incidents' %}">Incident history</a>
+      <a class="button secondary small" href="{% url 'dashboard:user_pipeline' %}">Live pipeline</a>
+    </div>
+  </section>
 {% endblock %}

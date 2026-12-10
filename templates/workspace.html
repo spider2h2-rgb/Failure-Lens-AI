@@ -9,25 +9,76 @@
       <button class="search-trigger" type="button" aria-label="Search workspace" data-open-search><span data-icon="search" aria-hidden="true"></span><span>Search workspace</span><kbd>/</kbd></button>
     </div>
     <div class="workspace-tools">
-      {% if not user.is_platform_admin %}<a class="device-state" href="{% url 'dashboard:devices' %}" data-device-header title="{{ selected_device.connection_status|default:'My Devices' }}" aria-label="Device status. {{ selected_device.connection_status|default:'My Devices' }}"><span data-icon="plug" aria-hidden="true"></span><span class="device-state-label">{{ selected_device.connection_status|default:'My Devices' }}</span></a>{% endif %}
+      {% if not user.is_platform_admin %}
+        {% url 'dashboard:user' as user_overview_url %}
+        {% if request.path != user_overview_url %}
+        <a class="device-state" href="{% url 'dashboard:devices' %}" data-device-header title="{{ selected_device.connection_status|default:'My Devices' }}" aria-label="Device status. {{ selected_device.connection_status|default:'My Devices' }}"><span data-icon="plug" aria-hidden="true"></span><span class="device-state-label">{{ selected_device.connection_status|default:'My Devices' }}</span></a>
+        {% endif %}
+      {% endif %}
       <a class="icon-button" href="{% url 'core:home' %}" aria-label="Home" title="Home"><span data-icon="house"></span></a>
+      {% if user.is_platform_admin %}
       <a class="icon-button" href="{% url 'notifications:index' %}" aria-label="Notifications, {{ unread_notifications }} unread" title="Notifications"><span data-icon="bell"></span>{% if unread_notifications %}<b class="count">{{ unread_notifications }}</b>{% endif %}</a>
+      {% else %}
+      <details class="bell-menu" data-bell-menu>
+        <summary class="icon-button" aria-label="Notifications, {{ unread_notifications }} unread" title="Notifications"><span data-icon="bell"></span>{% if unread_notifications %}<b class="count">{{ unread_notifications }}</b>{% endif %}</summary>
+        <div class="bell-dropdown" role="region" aria-label="Recent notifications">
+          <div class="bell-dropdown-head">
+            <strong>Notifications</strong>
+            <span class="bell-unread-label">{% if unread_notifications %}{{ unread_notifications }} unread{% else %}All read{% endif %}</span>
+          </div>
+          <div class="bell-list">
+            {% for item in recent_notifications %}
+            <div class="bell-item {% if not item.read_at %}is-unread{% endif %}">
+              <div class="bell-item-top">
+                <strong>{{ item.title }}</strong>
+                <span class="pill {% if not item.read_at %}available{% endif %}">{% if item.read_at %}Read{% else %}Unread{% endif %}</span>
+              </div>
+              {% if item.body %}<p class="bell-item-body">{{ item.body }}</p>{% endif %}
+              <time class="bell-item-time" datetime="{{ item.created_at|date:'c' }}">{{ item.created_at|date:'j M, H:i' }}</time>
+            </div>
+            {% empty %}
+            <p class="bell-empty">No notifications yet.</p>
+            {% endfor %}
+          </div>
+          <a class="bell-footer-link" href="{% url 'notifications:index' %}">View all notifications</a>
+        </div>
+      </details>
+      {% endif %}
       <button class="icon-button" type="button" data-theme-toggle aria-label="Toggle theme" title="Toggle theme"><span data-icon="sun"></span></button>
-      <details class="profile-menu"><summary aria-label="Profile menu">{{ user.display_name|first|upper }}</summary><div><strong>{{ user.display_name }}</strong><a href="{% url 'accounts:profile' %}">Profile</a><a href="{% url 'accounts:settings' %}">Settings</a><form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button>Logout</button></form></div></details>
+      <details class="profile-menu" data-profile-menu><summary aria-label="Profile menu">{{ user.display_name|first|upper }}</summary><div><strong>{{ user.display_name }}</strong><a href="{% url 'accounts:profile' %}">Profile</a><a href="{% url 'accounts:settings' %}">Settings</a><form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button>Logout</button></form></div></details>
     </div>
   </header>
   <aside class="sidebar" id="workspace-sidebar">
     <nav aria-label="Workspace navigation">
-      {% for group, links in workspace_links %}
-      <section><h2>{{ group }}</h2>
-        {% for href, label, icon in links %}<a href="{{ href }}" data-nav-link {% if request.path == href %}aria-current="page"{% endif %}><span data-icon="{{ icon }}" aria-hidden="true"></span>{{ label }}</a>{% endfor %}
-      </section>
-      {% endfor %}
-      <section><h2>Account</h2>
-        <a href="{% url 'accounts:profile' %}" data-nav-link><span data-icon="user-round"></span>Profile</a>
-        <a href="{% url 'accounts:settings' %}" data-nav-link><span data-icon="settings"></span>Settings</a>
-        <form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button><span data-icon="log-out"></span>Logout</button></form>
-      </section>
+      {% if user.is_platform_admin %}
+        {% for group, links in workspace_links %}
+        <section><h2>{{ group }}</h2>
+          {% for href, label, icon in links %}<a href="{{ href }}" data-nav-link {% if request.path == href %}aria-current="page"{% endif %}><span data-icon="{{ icon }}" aria-hidden="true"></span>{{ label }}</a>{% endfor %}
+        </section>
+        {% endfor %}
+        <section><h2>Account</h2>
+          <a href="{% url 'accounts:profile' %}" data-nav-link><span data-icon="user-round"></span>Profile</a>
+          <a href="{% url 'accounts:settings' %}" data-nav-link><span data-icon="settings"></span>Settings</a>
+          <form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button><span data-icon="log-out"></span>Logout</button></form>
+        </section>
+      {% else %}
+        {% for group, entries in user_sidebar_groups %}
+        <section><h2>{{ group }}</h2>
+          {% for entry in entries %}
+            {% if entry.kind == 'group' %}
+            <details class="nav-group" {% if entry.open %}open{% endif %}>
+              <summary><span data-icon="{{ entry.icon }}" aria-hidden="true"></span><span>{{ entry.label }}</span><span class="nav-chevron" data-icon="chevron-down" aria-hidden="true"></span></summary>
+              <div class="nav-sublinks">
+                {% for child in entry.children %}<a href="{{ child.href }}" data-nav-link {% if request.path == child.href %}aria-current="page"{% endif %}><span data-icon="{{ child.icon }}" aria-hidden="true"></span>{{ child.label }}</a>{% endfor %}
+              </div>
+            </details>
+            {% else %}
+            <a href="{{ entry.href }}" data-nav-link {% if request.path == entry.href %}aria-current="page"{% endif %}><span data-icon="{{ entry.icon }}" aria-hidden="true"></span>{{ entry.label }}</a>
+            {% endif %}
+          {% endfor %}
+        </section>
+        {% endfor %}
+      {% endif %}
     </nav>
   </aside>
   <button type="button" class="sidebar-shade" data-sidebar-close aria-label="Close sidebar" hidden></button>

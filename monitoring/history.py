@@ -18,6 +18,7 @@ GROUPS = {
 DISPLAY = {
     "cpu_pct": "CPU utilization", "ram_pct": "RAM utilization", "gpu_pct": "GPU utilization",
     "gpu_vram_used_bytes": "VRAM used", "cpu_temp_c": "CPU temperature",
+    "gpu_temp_c": "GPU temperature",
     "disk_read_bps": "Disk read activity", "disk_write_bps": "Disk write activity",
     "net_recv_bps": "Network receive rate", "net_sent_bps": "Network send rate",
     "collector_cpu_ms": "Collector CPU time", "collector_rss_bytes": "Collector working set",

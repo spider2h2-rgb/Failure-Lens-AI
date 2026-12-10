@@ -15,6 +15,7 @@ from accounts.services import update_account_access
 from actions.models import ActionProposal
 from audit.models import AuditLog
 from audit.services import record_event
+from collector.schema import METRICS
 from core.models import ContactMessage
 from datasets.models import Dataset
 from decision_engine.models import DeviceIntelligence, Prediction
@@ -22,6 +23,7 @@ from decision_engine.quality import monitored_quality
 from devices.models import DeviceRegistration
 from incidents.models import Incident
 from ml_engine.models import ModelVersion
+from monitoring.history import label as metric_label, series
 from monitoring.models import PipelineEvent, TelemetryReading
 from monitoring.services import owned_devices, snapshot
 from monitoring.views import monitoring_context
@@ -29,6 +31,27 @@ from notifications.models import Notification
 from visualization.services import admin_operational_events
 
 from .navigation import ADMIN_SECTIONS, SECTION_NOTES, USER_SECTIONS, dashboard_route
+
+
+def _overview_trend(device, metric):
+    for range_name, buckets in (("15m", 300), ("1h", 240)):
+        data = series(device, range_name, metric, bucket_count=buckets)
+        if sum(1 for _, val in data["points"] if val is not None) >= 2:
+            return data
+    return None
+
+
+def _metric_items(keys, metrics_map, short_labels=None):
+    short_labels = short_labels or {}
+    return [
+        {
+            "key": key,
+            "label": short_labels.get(key, metric_label(key)),
+            "unit": METRICS[key],
+            "value": metrics_map.get(key),
+        }
+        for key in keys
+    ]
 
 
 @login_required
@@ -64,10 +87,59 @@ def admin_home(request):
 def user_home(request):
     context = monitoring_context(request, history=False)
     selected = context["selected_device"]
+    snap = context["snapshot"]
+    metrics_map = snap["metrics"] if snap else {}
+    has_sample = bool(snap and snap.get("observed_at"))
+    is_stale = bool(has_sample and snap.get("stale"))
+    device_query = f"?device={selected.pk}" if selected else ""
+    primary_specs = (
+        ("cpu_pct", "CPU", "trend-cpu", f"/dashboard/user/cpu/{device_query}"),
+        ("ram_pct", "RAM", "trend-ram", f"/dashboard/user/memory/{device_query}"),
+        ("cpu_temp_c", "CPU temperature", "trend-temp", f"/dashboard/user/system-health/{device_query}"),
+    )
+    primary_vitals = []
+    for key, short_label, script_id, href in primary_specs:
+        value = metrics_map.get(key)
+        trend = (
+            _overview_trend(selected, key)
+            if selected and has_sample and not is_stale and value is not None
+            else None
+        )
+        primary_vitals.append({
+            "key": key,
+            "label": short_label,
+            "unit": METRICS[key],
+            "value": value,
+            "script_id": script_id,
+            "href": href,
+            "trend": trend,
+        })
+    gpu_metrics = _metric_items(
+        ("gpu_pct", "gpu_vram_used_bytes", "gpu_temp_c"),
+        metrics_map,
+        {"gpu_pct": "Utilization", "gpu_vram_used_bytes": "VRAM used", "gpu_temp_c": "GPU temperature"},
+    )
+    io_metrics = _metric_items(
+        ("disk_read_bps", "disk_write_bps", "net_recv_bps", "net_sent_bps"),
+        metrics_map,
+        {"disk_read_bps": "Disk read", "disk_write_bps": "Disk write", "net_recv_bps": "Network recv", "net_sent_bps": "Network send"},
+    )
+    collector_metrics = _metric_items(
+        ("collector_cpu_ms", "collector_rss_bytes", "sampling_ms"),
+        metrics_map,
+        {"collector_cpu_ms": "Collector CPU", "collector_rss_bytes": "Collector RAM", "sampling_ms": "Sample time"},
+    )
     response = render(request, "dashboard/user.html", {
         "title": "Overview", "devices": request.user.devices.count(),
         "notifications": Notification.objects.filter(recipient=request.user, read_at__isnull=True).count(),
         "latest_prediction": selected.predictions.first() if selected else None,
+        "device_intelligence": getattr(selected, "intelligence", None) if selected else None,
+        "has_sample": has_sample,
+        "is_stale": is_stale,
+        "primary_vitals": primary_vitals,
+        "gpu_metrics": gpu_metrics,
+        "io_metrics": io_metrics,
+        "collector_metrics": collector_metrics,
         **context,
     })
     record_event(request, "dashboard.opened", target=User.Role.USER)

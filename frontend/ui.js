@@ -1,5 +1,5 @@
 import {
-  Activity, Bell, Boxes, BrainCircuit, ChartColumn, ChartNoAxesCombined, CirclePlay, Columns2,
+  Activity, Bell, Boxes, BrainCircuit, ChartColumn, ChartNoAxesCombined, ChevronDown, CirclePlay, Columns2,
   Cpu, Database, Eye, EyeOff, Filter, Flag, Gauge, HardDrive, HeartPulse, History, House,
   Layers, LayoutDashboard, List, ListChecks, Laptop, LockKeyhole, LogIn, LogOut, Mail,
   MemoryStick, Menu, Monitor, Network, PanelLeft, Plug, Radio, RotateCcw, RotateCw,
@@ -10,7 +10,7 @@ import {
 const icons = {
   activity: Activity, bell: Bell, boxes: Boxes, "brain-circuit": BrainCircuit,
   "chart-column": ChartColumn, "chart-no-axes-combined": ChartNoAxesCombined,
-  "circle-play": CirclePlay, "columns-2": Columns2, cpu: Cpu, database: Database, eye: Eye,
+  "chevron-down": ChevronDown, "circle-play": CirclePlay, "columns-2": Columns2, cpu: Cpu, database: Database, eye: Eye,
   "eye-off": EyeOff, filter: Filter, flag: Flag, gauge: Gauge, "hard-drive": HardDrive,
   "heart-pulse": HeartPulse, history: History, house: House, layers: Layers,
   "layout-dashboard": LayoutDashboard, list: List, "list-checks": ListChecks, laptop: Laptop,
@@ -158,6 +158,37 @@ if (workspace) {
     if (event.key === "/" && !event.target.closest("input,textarea,select,[contenteditable]")) {
       event.preventDefault();
       open();
+    }
+  });
+
+  const menus = [...workspace.querySelectorAll("[data-bell-menu], [data-profile-menu]")];
+  menus.forEach(menu => {
+    menu.addEventListener("toggle", () => {
+      if (!menu.open) return;
+      for (const other of menus) {
+        if (other !== menu) other.open = false;
+      }
+    });
+    menu.addEventListener("keydown", event => {
+      if (event.key === "Escape" && menu.open) {
+        menu.open = false;
+        menu.querySelector("summary")?.focus();
+      }
+    });
+  });
+  document.addEventListener("click", event => {
+    for (const menu of menus) {
+      if (menu.open && !menu.contains(event.target)) menu.open = false;
+    }
+  });
+}
+
+for (const select of document.querySelectorAll("[data-auto-submit-select]")) {
+  select.addEventListener("change", () => {
+    const form = select.form;
+    if (form) {
+      if (typeof form.requestSubmit === "function") form.requestSubmit();
+      else form.submit();
     }
   });
 }

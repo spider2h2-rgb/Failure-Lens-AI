@@ -14,11 +14,15 @@ function display(value, unit) {
 }
 
 function renderLive(root, data) {
+  const hasSample = Boolean(data.observed_at);
   const badge = root.querySelector("[data-monitor-status]");
-  badge.textContent = data.status;
-  badge.classList.toggle("available", data.status === "Online");
+  if (badge) {
+    badge.textContent = data.status;
+    badge.classList.toggle("available", data.status === "Online");
+    badge.dataset.status = String(data.status || "").toLowerCase();
+  }
   const summary = document.querySelector("[data-summary-status]");
-  if (summary) {
+  if (summary && summary !== badge) {
     summary.textContent = data.status;
     summary.classList.toggle("available", data.status === "Online");
   }
@@ -28,13 +32,47 @@ function renderLive(root, data) {
     header.title = data.label + " · " + data.status;
     header.setAttribute("aria-label", "Device status. " + header.title);
   }
-  root.querySelector("[data-monitor-notice]").textContent = data.stale
-    ? (data.observed_at ? "Showing the last recorded sample. It may be stale." : "Waiting for a fresh sample.")
-    : "Collector samples are current.";
-  root.querySelector("[data-last-seen]").textContent = timeLabel(data.last_seen);
-  root.querySelector("[data-last-sample]").textContent = timeLabel(data.observed_at);
+  const emptyTelemetry = root.querySelector("[data-telemetry-empty]");
+  const telemetryBody = root.querySelector("[data-telemetry-body]");
+  if (emptyTelemetry && telemetryBody) {
+    emptyTelemetry.hidden = hasSample;
+    telemetryBody.hidden = !hasSample;
+  }
+  const freshness = root.querySelector("[data-telemetry-freshness]");
+  if (freshness) {
+    const stale = Boolean(data.stale);
+    freshness.textContent = stale ? "Stale" : "Live";
+    freshness.classList.toggle("ud-badge--stale", stale);
+    freshness.classList.toggle("ud-badge--live", !stale);
+  }
+  const notice = root.querySelector("[data-monitor-notice]");
+  if (notice) {
+    if (freshness) {
+      notice.textContent = data.stale
+        ? (data.observed_at ? "Last recorded " + timeLabel(data.observed_at) : "Waiting for a fresh sample.")
+        : "Collector samples are current.";
+    } else {
+      notice.textContent = data.stale
+        ? (data.observed_at ? "Showing the last recorded sample. It may be stale." : "Waiting for a fresh sample.")
+        : "Collector samples are current.";
+    }
+  }
+  const lastSeenEl = root.querySelector("[data-last-seen]");
+  if (lastSeenEl) lastSeenEl.textContent = timeLabel(data.last_seen);
+  const lastSampleEl = root.querySelector("[data-last-sample]");
+  if (lastSampleEl) lastSampleEl.textContent = timeLabel(data.observed_at);
+  const lastSeenWrap = root.querySelector("[data-last-seen-wrap]");
+  if (lastSeenWrap) lastSeenWrap.hidden = !data.last_seen;
+  const lastSampleWrap = root.querySelector("[data-last-sample-wrap]");
+  if (lastSampleWrap) lastSampleWrap.hidden = !data.observed_at;
+  const waitingHeartbeat = root.querySelector("[data-waiting-heartbeat]");
+  if (waitingHeartbeat) waitingHeartbeat.hidden = Boolean(data.last_seen || data.observed_at);
+
+  const metrics = data.metrics || {};
   for (const row of root.querySelectorAll("[data-metric]")) {
-    row.textContent = display(data.metrics[row.dataset.metric], row.dataset.unit);
+    const val = metrics[row.dataset.metric];
+    row.textContent = display(val, row.dataset.unit);
+    row.classList.toggle("is-unavailable", typeof val !== "number");
   }
   const table = root.querySelector("[data-process-rows]");
   if (table) {
@@ -57,20 +95,22 @@ function renderLive(root, data) {
     }
   }
   const details = root.querySelector("[data-hardware-details]");
-  const cores = data.metrics.cpu_cores_pct || [];
-  const gpus = data.metrics.gpus || [];
-  details.hidden = !cores.length && !gpus.length;
-  root.querySelector("[data-cpu-cores]").textContent = cores.length
-    ? "Per logical core · " + cores.map(value => display(value, "%")).join(" / ") : "";
-  const gpuList = root.querySelector("[data-gpu-list]");
-  gpuList.replaceChildren(...gpus.map(gpu => {
-    const li = document.createElement("li");
-    li.textContent = [
-      gpu.name, display(gpu.gpu_pct, "%"), display(gpu.gpu_temp_c, "°C"),
-      display(gpu.gpu_vram_used_bytes, "B") + " VRAM used",
-    ].join(" · ");
-    return li;
-  }));
+  if (details) {
+    const cores = metrics.cpu_cores_pct || [];
+    const gpus = metrics.gpus || [];
+    details.hidden = !cores.length && !gpus.length;
+    root.querySelector("[data-cpu-cores]").textContent = cores.length
+      ? "Per logical core · " + cores.map(value => display(value, "%")).join(" / ") : "";
+    const gpuList = root.querySelector("[data-gpu-list]");
+    gpuList.replaceChildren(...gpus.map(gpu => {
+      const li = document.createElement("li");
+      li.textContent = [
+        gpu.name, display(gpu.gpu_pct, "%"), display(gpu.gpu_temp_c, "°C"),
+        display(gpu.gpu_vram_used_bytes, "B") + " VRAM used",
+      ].join(" · ");
+      return li;
+    }));
+  }
 }
 
 const live = document.querySelector("[data-monitoring]");
