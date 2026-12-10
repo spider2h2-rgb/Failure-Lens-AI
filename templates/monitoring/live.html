@@ -7,11 +7,40 @@
       {% for key, name, unit, value in metric_rows %}<div><strong>{{ name }}</strong><span data-metric="{{ key }}" data-unit="{{ unit }}">{% if value is not None %}{{ value|floatformat:"-2" }} {{ unit }}{% else %}Unavailable{% endif %}</span></div>{% endfor %}
     </div>
     {% if show_processes %}
-    <div class="monitor-section"><h3>Observed processes</h3><p class="muted" data-process-status>Process summaries require the collector's opt-in process flag.</p>
-      <div class="table-scroll"><table class="data-table"><thead><tr><th scope="col">Name</th><th scope="col">PID</th><th scope="col">CPU %</th><th scope="col">RAM</th><th scope="col">VRAM</th><th scope="col">Created</th><th scope="col">Status</th></tr></thead><tbody data-process-rows></tbody></table></div>
+    <div class="monitor-section">
+      <div class="proc-head">
+        <div class="proc-title-group">
+          <h3>Observed processes</h3>
+          <span class="pill" data-process-count hidden></span>
+        </div>
+        <p class="muted" data-process-status hidden></p>
+      </div>
+      <div class="proc-empty" data-process-empty>
+        <p class="muted">Process summaries require the collector's opt-in process flag.</p>
+        <code class="proc-hint">python -m collector run --processes</code>
+      </div>
+      <div class="table-scroll" data-process-table-wrap hidden><table class="data-table"><thead><tr><th scope="col">Name</th><th scope="col">PID</th><th scope="col">CPU %</th><th scope="col">RAM</th><th scope="col">VRAM</th><th scope="col">Created</th><th scope="col">Status</th></tr></thead><tbody data-process-rows></tbody></table></div>
     </div>
     {% endif %}
-    <div class="monitor-section" data-hardware-details hidden><h3>Hardware detail</h3><p class="muted" data-cpu-cores></p><ul class="data-bullets" data-gpu-list></ul></div>
+    <div class="monitor-section" data-hardware-details hidden>
+      <h3>Hardware detail</h3>
+      <div class="hw-stack">
+        <div class="hw-block" data-cpu-cores-block hidden>
+          <div class="hw-block-head">
+            <h4>CPU logical cores</h4>
+            <span class="hw-summary muted" data-cpu-cores-summary></span>
+          </div>
+          <div class="hw-core-grid" data-cpu-cores></div>
+        </div>
+        <div class="hw-block" data-gpu-block hidden>
+          <div class="hw-block-head">
+            <h4>Graphics adapters</h4>
+            <span class="hw-summary muted" data-gpu-summary></span>
+          </div>
+          <div class="hw-gpu-grid" data-gpu-list></div>
+        </div>
+      </div>
+    </div>
     {{ snapshot|json_script:"device-snapshot" }}
   {% else %}
     <p class="muted">Register a device and start its collector to see measurements here.</p><a class="button secondary mt-3" href="{% url 'dashboard:connect_device' %}">Connect Device</a>

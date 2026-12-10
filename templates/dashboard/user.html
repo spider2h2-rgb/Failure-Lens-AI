@@ -116,8 +116,22 @@
 
       <div class="panel monitor-section" data-hardware-details hidden>
         <h3>Hardware detail</h3>
-        <p class="muted" data-cpu-cores></p>
-        <ul class="data-bullets" data-gpu-list></ul>
+        <div class="hw-stack">
+          <div class="hw-block" data-cpu-cores-block hidden>
+            <div class="hw-block-head">
+              <h4>CPU logical cores</h4>
+              <span class="hw-summary muted" data-cpu-cores-summary></span>
+            </div>
+            <div class="hw-core-grid" data-cpu-cores></div>
+          </div>
+          <div class="hw-block" data-gpu-block hidden>
+            <div class="hw-block-head">
+              <h4>Graphics adapters</h4>
+              <span class="hw-summary muted" data-gpu-summary></span>
+            </div>
+            <div class="hw-gpu-grid" data-gpu-list></div>
+          </div>
+        </div>
       </div>
     </section>
 

@@ -13,6 +13,43 @@ function display(value, unit) {
   return number.format(value) + (unit === "%" ? "%" : " " + unit);
 }
 
+function makeBar(pct, ariaLabel, extraClass) {
+  const bar = document.createElement("div");
+  bar.className = extraClass ? "hw-bar " + extraClass : "hw-bar";
+  if (typeof pct === "number" && Number.isFinite(pct)) {
+    const clamped = Math.max(0, Math.min(100, pct));
+    bar.setAttribute("role", "progressbar");
+    bar.setAttribute("aria-label", ariaLabel);
+    bar.setAttribute("aria-valuemin", "0");
+    bar.setAttribute("aria-valuemax", "100");
+    bar.setAttribute("aria-valuenow", String(Math.round(clamped)));
+    const fill = document.createElement("span");
+    fill.className = "hw-bar-fill";
+    fill.style.width = clamped.toFixed(1) + "%";
+    bar.append(fill);
+  }
+  return bar;
+}
+
+function makeGpuMetric(labelText, valueText, pct, ariaLabel, unavailable) {
+  const wrap = document.createElement("div");
+  wrap.className = "hw-gpu-metric";
+  const top = document.createElement("div");
+  top.className = "hw-gpu-metric-top";
+  const labelEl = document.createElement("span");
+  labelEl.className = "muted";
+  labelEl.textContent = labelText;
+  const valEl = document.createElement("strong");
+  valEl.textContent = valueText;
+  if (unavailable) valEl.className = "is-unavailable";
+  top.append(labelEl, valEl);
+  wrap.append(top);
+  if (typeof pct === "number" && Number.isFinite(pct)) {
+    wrap.append(makeBar(pct, ariaLabel));
+  }
+  return wrap;
+}
+
 function renderLive(root, data) {
   const hasSample = Boolean(data.observed_at);
   const badge = root.querySelector("[data-monitor-status]");
@@ -76,40 +113,207 @@ function renderLive(root, data) {
   }
   const table = root.querySelector("[data-process-rows]");
   if (table) {
+    const processes = Array.isArray(data.processes) ? data.processes : [];
     const status = root.querySelector("[data-process-status]");
-    status.textContent = data.processes_at
-      ? "Last observed " + timeLabel(data.processes_at) + ". One fully occupied logical core is 100%."
-      : "Process summaries require the collector's opt-in process flag.";
+    const emptyBox = root.querySelector("[data-process-empty]");
+    const tableWrap = root.querySelector("[data-process-table-wrap]");
+    const countBadge = root.querySelector("[data-process-count]");
+    if (emptyBox) emptyBox.hidden = processes.length > 0;
+    if (tableWrap) tableWrap.hidden = processes.length === 0;
+    if (countBadge) {
+      countBadge.hidden = processes.length === 0;
+      countBadge.textContent = processes.length + (processes.length === 1 ? " process" : " processes");
+    }
+    if (status) {
+      status.hidden = processes.length === 0 && Boolean(emptyBox);
+      status.textContent = data.processes_at
+        ? "Last observed " + timeLabel(data.processes_at) + " · 100% = one logical core."
+        : "Process summaries require the collector's opt-in process flag.";
+    }
     table.replaceChildren();
-    for (const item of data.processes || []) {
+    for (const item of processes) {
       const row = document.createElement("tr");
-      for (const value of [
-        item.name, item.pid, display(item.cpu_pct, "%"), display(item.ram_bytes, "B"),
-        display(item.gpu_vram_bytes, "B"), timeLabel(item.created_at), item.status,
-      ]) {
-        const cell = document.createElement("td");
-        cell.textContent = value;
-        row.append(cell);
+
+      const nameCell = document.createElement("td");
+      const nameEl = document.createElement("strong");
+      nameEl.className = "proc-name";
+      nameEl.textContent = item.name || "Unknown";
+      nameCell.append(nameEl);
+
+      const pidCell = document.createElement("td");
+      const pidEl = document.createElement("code");
+      pidEl.className = "proc-pid";
+      pidEl.textContent = String(item.pid ?? "—");
+      pidCell.append(pidEl);
+
+      const cpuCell = document.createElement("td");
+      if (typeof item.cpu_pct === "number") {
+        const cpuWrap = document.createElement("div");
+        cpuWrap.className = "proc-cpu-cell";
+        const cpuText = document.createElement("span");
+        cpuText.textContent = display(item.cpu_pct, "%");
+        const bar = document.createElement("div");
+        bar.className = "proc-mini-bar";
+        const fill = document.createElement("span");
+        fill.className = "proc-mini-fill";
+        fill.style.width = Math.max(0, Math.min(100, item.cpu_pct)).toFixed(1) + "%";
+        bar.append(fill);
+        cpuWrap.append(cpuText, bar);
+        cpuCell.append(cpuWrap);
+      } else {
+        cpuCell.textContent = "Unavailable";
+        cpuCell.className = "is-unavailable";
       }
+
+      const ramCell = document.createElement("td");
+      ramCell.textContent = display(item.ram_bytes, "B");
+      if (typeof item.ram_bytes !== "number") ramCell.className = "is-unavailable";
+
+      const vramCell = document.createElement("td");
+      vramCell.textContent = display(item.gpu_vram_bytes, "B");
+      if (typeof item.gpu_vram_bytes !== "number") vramCell.className = "is-unavailable";
+
+      const createdCell = document.createElement("td");
+      createdCell.textContent = timeLabel(item.created_at);
+
+      const statusCell = document.createElement("td");
+      const statusPill = document.createElement("span");
+      statusPill.className = "pill proc-status-pill";
+      statusPill.textContent = item.status || "—";
+      statusCell.append(statusPill);
+
+      row.append(nameCell, pidCell, cpuCell, ramCell, vramCell, createdCell, statusCell);
       table.append(row);
     }
   }
   const details = root.querySelector("[data-hardware-details]");
   if (details) {
-    const cores = metrics.cpu_cores_pct || [];
-    const gpus = metrics.gpus || [];
+    const cores = Array.isArray(metrics.cpu_cores_pct) ? metrics.cpu_cores_pct : [];
+    const gpus = Array.isArray(metrics.gpus) ? metrics.gpus : [];
     details.hidden = !cores.length && !gpus.length;
-    root.querySelector("[data-cpu-cores]").textContent = cores.length
-      ? "Per logical core · " + cores.map(value => display(value, "%")).join(" / ") : "";
-    const gpuList = root.querySelector("[data-gpu-list]");
-    gpuList.replaceChildren(...gpus.map(gpu => {
-      const li = document.createElement("li");
-      li.textContent = [
-        gpu.name, display(gpu.gpu_pct, "%"), display(gpu.gpu_temp_c, "°C"),
-        display(gpu.gpu_vram_used_bytes, "B") + " VRAM used",
-      ].join(" · ");
-      return li;
-    }));
+
+    const coresBlock = details.querySelector("[data-cpu-cores-block]");
+    const coresContainer = details.querySelector("[data-cpu-cores]");
+    const coresSummary = details.querySelector("[data-cpu-cores-summary]");
+    if (coresBlock) coresBlock.hidden = !cores.length;
+    if (coresSummary) {
+      const numericCores = cores.filter(v => typeof v === "number" && Number.isFinite(v));
+      if (numericCores.length) {
+        const peak = Math.max(...numericCores);
+        const avg = numericCores.reduce((sum, v) => sum + v, 0) / numericCores.length;
+        coresSummary.textContent = cores.length + " cores · Avg " + display(avg, "%") + " · Peak " + display(peak, "%");
+      } else {
+        coresSummary.textContent = cores.length ? cores.length + " cores" : "";
+      }
+    }
+    if (coresContainer) {
+      coresContainer.replaceChildren(...cores.map((value, idx) => {
+        const isNum = typeof value === "number" && Number.isFinite(value);
+        const tile = document.createElement("div");
+        let stateClass = "hw-core";
+        if (isNum && value >= 90) stateClass += " hw-core--saturated";
+        else if (isNum && value >= 70) stateClass += " hw-core--high";
+        tile.className = stateClass;
+
+        const top = document.createElement("div");
+        top.className = "hw-core-top";
+        const idEl = document.createElement("span");
+        idEl.className = "hw-core-id";
+        idEl.textContent = "Core " + idx;
+        top.append(idEl);
+
+        if (isNum && value >= 90) {
+          const peakTag = document.createElement("span");
+          peakTag.className = "hw-core-tag";
+          peakTag.textContent = "Peak";
+          top.append(peakTag);
+        }
+
+        const valEl = document.createElement("strong");
+        valEl.className = isNum ? "hw-core-val" : "hw-core-val is-unavailable";
+        valEl.textContent = display(value, "%");
+
+        tile.append(top, valEl);
+        if (isNum) tile.append(makeBar(value, "Core " + idx + " utilization"));
+        return tile;
+      }));
+    }
+
+    const gpuBlock = details.querySelector("[data-gpu-block]");
+    const gpuList = details.querySelector("[data-gpu-list]");
+    const gpuSummary = details.querySelector("[data-gpu-summary]");
+    if (gpuBlock) gpuBlock.hidden = !gpus.length;
+    if (gpuSummary) {
+      gpuSummary.textContent = gpus.length + (gpus.length === 1 ? " GPU detected" : " GPUs detected");
+    }
+    if (gpuList) {
+      gpuList.replaceChildren(...gpus.map(gpu => {
+        const card = document.createElement("article");
+        card.className = "hw-gpu-card";
+
+        const head = document.createElement("div");
+        head.className = "hw-gpu-head";
+        const titleWrap = document.createElement("div");
+        titleWrap.className = "hw-gpu-title";
+        const nameEl = document.createElement("strong");
+        nameEl.textContent = gpu.name || "Graphics adapter";
+        titleWrap.append(nameEl);
+        if (typeof gpu.index === "number") {
+          const idxPill = document.createElement("span");
+          idxPill.className = "pill";
+          idxPill.textContent = "GPU #" + gpu.index;
+          titleWrap.append(idxPill);
+        }
+        const tempPill = document.createElement("span");
+        const hasTemp = typeof gpu.gpu_temp_c === "number";
+        tempPill.className = hasTemp ? "pill available" : "pill is-unavailable";
+        tempPill.textContent = hasTemp ? display(gpu.gpu_temp_c, "°C") : "Temp unavailable";
+        head.append(titleWrap, tempPill);
+
+        const metricsRow = document.createElement("div");
+        metricsRow.className = "hw-gpu-metrics";
+
+        const hasLoad = typeof gpu.gpu_pct === "number";
+        metricsRow.append(makeGpuMetric(
+          "Utilization",
+          hasLoad ? display(gpu.gpu_pct, "%") : "Unavailable",
+          hasLoad ? gpu.gpu_pct : null,
+          (gpu.name || "GPU") + " utilization",
+          !hasLoad,
+        ));
+
+        const hasUsedVram = typeof gpu.gpu_vram_used_bytes === "number";
+        const hasTotalVram = typeof gpu.gpu_vram_total_bytes === "number" && gpu.gpu_vram_total_bytes > 0;
+        const vramText = hasUsedVram
+          ? (hasTotalVram
+            ? display(gpu.gpu_vram_used_bytes, "B") + " / " + display(gpu.gpu_vram_total_bytes, "B")
+            : display(gpu.gpu_vram_used_bytes, "B"))
+          : "Unavailable";
+        const vramPct = hasUsedVram && hasTotalVram
+          ? (gpu.gpu_vram_used_bytes * 100) / gpu.gpu_vram_total_bytes
+          : null;
+        metricsRow.append(makeGpuMetric(
+          "VRAM",
+          vramText,
+          vramPct,
+          (gpu.name || "GPU") + " VRAM usage",
+          !hasUsedVram,
+        ));
+
+        if (typeof gpu.gpu_fan_pct === "number") {
+          metricsRow.append(makeGpuMetric(
+            "Fan speed",
+            display(gpu.gpu_fan_pct, "%"),
+            gpu.gpu_fan_pct,
+            (gpu.name || "GPU") + " fan speed",
+            false,
+          ));
+        }
+
+        card.append(head, metricsRow);
+        return card;
+      }));
+    }
   }
 }
 
